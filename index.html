@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>운동 가성비</title>
+<meta name="description" content="운동에 얼마를 투자하면 내 몸은 어떻게 달라질까?">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <p class="brand">운동 가성비</p>
+  <h1>운동에 얼마를 투자하면<br>내 몸은 어떻게 달라질까?</h1>
+  <p>내 몸과 운동을 고르면 시간에 따른 변화, 비용, 시간을 바로 보여줍니다.</p>
+</header>
+<main>
+  <div class="controls">
+    <section>
+      <h2>내 몸</h2>
+      <div class="seg" id="sex" role="group" aria-label="성별"><button data-v="M">남성</button><button data-v="F">여성</button></div>
+      <div class="row3">
+        <label>나이<input id="age" type="number" min="19" max="80" inputmode="numeric"></label>
+        <label>키 (cm)<input id="h" type="number" min="140" max="210" inputmode="decimal"></label>
+        <label>체중 (kg)<input id="w" type="number" min="35" max="180" step="0.1" inputmode="decimal"></label>
+      </div>
+      <p class="hint" id="bodyHint" role="status"></p>
+      <label class="slider"><span>근육질<b id="bfOut"></b>체지방 많음</span><input id="bf" type="range" step="0.5" aria-label="체지방률"></label>
+      <label class="slider"><span>배 중심<b>살이 찌는 곳</b>하체 중심</span><input id="dist" type="range" min="-1" max="1" step="0.05" aria-label="지방이 붙는 위치"></label>
+      <details><summary>측정값이 있다면 (선택)</summary>
+        <div class="row3 two"><label>체지방률 (%)<input id="bfIn" type="number" min="4" max="60" step="0.1" placeholder="인바디 결과"></label>
+        <label>허리둘레 (cm)<input id="waistIn" type="number" min="50" max="160" step="0.5" placeholder="배꼽 높이"></label></div>
+        <p class="hint" id="waistHint"></p>
+      </details>
+    </section>
+    <section>
+      <div class="head"><h2>운동 계획</h2><div class="tabs" id="tabs"></div></div>
+      <div id="items"></div>
+      <label class="add">운동 추가<select id="add"></select></label>
+      <label class="slider"><span>계획한 날 중 실제로 가는 비율<b id="attOut"></b></span><input id="att" type="range" min="30" max="100" step="5"></label>
+    </section>
+    <section>
+      <h2>식단</h2>
+      <div class="seg" id="diet" role="group" aria-label="식단"></div>
+      <p class="hint" id="dietHint"></p>
+    </section>
+  </div>
+
+  <div class="result">
+    <section class="stage">
+      <div class="head"><h2 id="when"></h2><p class="legend"><i class="dash"></i>현재 몸 <i class="fill"></i>그때의 몸</p></div>
+      <div class="bodies"><figure><div id="front"></div><figcaption>정면</figcaption></figure><figure><div id="side"></div><figcaption>측면</figcaption></figure>
+        <figure class="waist"><div id="waist"></div><figcaption>허리 단면<b id="waistOut"></b></figcaption></figure></div>
+      <input id="month" type="range" min="0" max="24" step="0.5" aria-label="기간(개월)">
+      <div class="ticks" id="ticks"></div>
+      <p class="message" id="message" role="status"></p>
+    </section>
+    <section>
+      <div class="tiles" id="tiles"></div>
+      <p class="hint">큰 숫자는 중간 추정치, 괄호는 보수적~낙관적 범위입니다. 수분 때문에 실제 체중은 하루에도 1~2kg 오르내립니다.</p>
+    </section>
+    <section><h2>시간에 따른 변화</h2><div class="charts" id="charts"></div>
+      <p class="hint">띠는 보수적~낙관적 범위입니다. 1년 뒤부터는 연구가 적어 점선으로 표시했습니다. 그래프를 누르면 그 시점으로 이동합니다.</p>
+      <details><summary>표로 보기</summary><div class="scroll" id="table"></div></details></section>
+    <section><h2>운동 덕분일까, 식단 덕분일까</h2><div class="scroll" id="split"></div></section>
+    <section><h2>돈과 시간</h2><div class="scroll" id="money"></div></section>
+    <section id="compareBox"><h2>계획 비교</h2><div id="compare"></div></section>
+    <section><h2>어떤 운동이 나에게 맞을까</h2>
+      <p class="hint">내 몸 기준, 각 운동을 보통 하는 횟수로 1년 했을 때입니다. 식단은 평소대로, 출석률은 위 설정을 씁니다.</p>
+      <div class="seg wrap" id="goal" role="group" aria-label="목표"></div>
+      <div class="scroll" id="rank"></div></section>
+  </div>
+</main>
+<footer>
+  <p>연구 평균과 가정으로 계산한 추정치이며 의료 조언이 아닙니다. 만 19세 미만, 임신·수유 중이거나 질환 치료 또는 비만 치료제 사용 중인 분, 운동선수에게는 맞지 않습니다.</p>
+  <p>입력한 정보는 이 기기에만 저장되고 어디로도 전송되지 않습니다. 가격은 <span id="asOf"></span> 기준 대략적인 기본값이니 실제 금액으로 고쳐 쓰세요.</p>
+  <details><summary>계산 근거</summary><ul>
+    <li>체지방률 추정: <a href="https://doi.org/10.3390/nu18121935">한국인 BMI별 체지방률 연구(2026)</a></li>
+    <li>체중 변화: <a href="https://pubmed.ncbi.nlm.nih.gov/21872751/">Hall 외, Lancet 2011</a>. 활동 열량의 상쇄: <a href="https://par.nsf.gov/servlets/purl/10292583">Careau 외, 2021</a></li>
+    <li>유산소 운동량과 효과: <a href="https://www.ncbi.nlm.nih.gov/pmc/articles/PMC11672165/">Jayedi 외, 2024</a>. 감독받는 연구보다 작게 예측합니다.</li>
+    <li>근육 증가: <a href="https://www.ncbi.nlm.nih.gov/pmc/articles/PMC7068252/">Benito 외, 2020</a>. 운동 강도: <a href="https://pacompendium.com/">2024 Compendium</a></li>
+    <li>출석률, 식단 준수율, 1년 이후 근육 증가는 근거가 약해 가정으로 두었습니다.</li></ul></details>
+</footer>
+<script src="js/data.js"></script><script src="js/engine.js"></script><script src="js/body.js"></script><script src="js/app.js"></script>
+</body>
+</html>

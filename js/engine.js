@@ -1,0 +1,81 @@
+// 예측 엔진. 화면과 무관한 순수 계산. 수식과 근거는 docs/설계.md 4~6장.
+const Engine = (() => {
+  const KJ = 4.184, RF = 39500 / KJ, RL = 7600 / KJ;      // 지방·제지방 1kg의 열량
+  const DF = 750 / KJ, DL = 960 / KJ;                     // 합성 비용
+  const GF = 13 / KJ, GL = 92 / KJ;                       // 조직별 안정시 소비
+  const TEF = 0.1, B_AT = 0.14, T_AT = 14, PAL = 1.5;
+  const C = 10.4 * RL / RF;                               // Forbes 배분 상수
+  const WEEKS = 365.25 / 7;
+
+  const SCENARIOS = {
+    low:  { att: 0.75,   comp: 0.45, mus: 0.6,  diet: 0.6 },   // att는 사용자가 정한 출석률에 곱함
+    mid:  { att: 1,      comp: 0.28, mus: 1,    diet: 0.8 },
+    high: { att: 1.1875, comp: 0.10, mus: 1.25, diet: 1 },
+  };
+
+  const bmi = (w, h) => w / (h / 100) ** 2;
+  const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
+  // 국민건강영양조사 기반 한국인 식 (Hong 2026)
+  const estimateBF = (sex, age, h, w) => {
+    const b = bmi(w, h);
+    return clamp(sex === 'M' ? 51.98 - 733.89 / b + 0.058 * age : 64.92 - 731.24 / b, sex === 'M' ? 5 : 12, 55);
+  };
+  const saturate = k => (k <= 1000 ? k : 1000 * (k / 1000) ** 0.585);
+  const freqEffect = s => (1 - Math.exp(-Math.min(s, 5) / 1.5)) / (1 - Math.exp(-3.5 / 1.5));
+  const ageFactor = a => clamp(1 - 0.5 * (a - 40) / 25, 0.5, 1);
+
+  // person {sex, age, h, w, bf}, items [{id, week, min, level}], dietKcal, attendance 0~1
+  // 반환: 날짜별 {w, f, l, m}
+  function simulate(person, items, dietKcal, attendance, scenario = 'mid', days = 731) {
+    const { sex, age, h, w } = person, sc = SCENARIOS[scenario];
+    const att = clamp(attendance * sc.att, 0, 1);
+    let F = w * person.bf / 100, L = w - F, M = 0, AT = 0;
+    const rmr = 10 * w + 6.25 * h - 5 * age + (sex === 'M' ? 5 : -161);
+    const act = ((1 - TEF) * PAL - 1) * rmr / w, ei0 = PAL * rmr;
+    const K = ei0 - (GF * F + GL * L + act * w) - TEF * ei0;
+    const mMax = 0.062 * L * ageFactor(age) * sc.mus;
+    const floor = Math.min(ei0, Math.max(sex === 'M' ? 1500 : 1200, rmr));
+    const wMin = 18.5 * (h / 100) ** 2;
+    let stim = 0, perKg = 0;
+    for (const it of items) {
+      const e = DATA.exercises[it.id];
+      stim += it.week * att * e.hyper;
+      perKg += (e.met[it.level] - 1) * it.min / 60 * e.active * it.week * att;
+    }
+    const fq = stim > 0 ? freqEffect(stim) : 0;
+    const out = [{ w, f: F, l: L, m: 0 }];
+    for (let d = 1; d <= days; d++) {
+      const W = F + L;
+      const burn = saturate(perKg * W) * (1 - sc.comp) / 7;
+      const cut = W > wMin ? dietKcal * sc.diet * (0.5 + 0.5 * Math.exp(-d / 182)) : 0;
+      const ei = Math.max(floor, ei0 - cut), dei = ei - ei0;
+      AT += (B_AT * dei - AT) / T_AT;
+      const dM = (mMax * fq * Math.max(0, 1 + dei / 500) - M) / 140;
+      const ee = K + GF * F + GL * (L - M) + act * (W - M) + burn + TEF * ei + AT;
+      let p = C / (C + F), bal = ei - ee;
+      if (bal < 0 && fq > 0) p *= 1 - 0.5 * Math.min(1, fq);
+      if (bal < 0 && W <= wMin) bal = 0;                  // 저체중 아래로는 예측하지 않음
+      bal /= 1 + DF * (1 - p) / RF + DL * p / RL;
+      F = Math.max(0.03 * W, F + (1 - p) * bal / RF);
+      L += p * bal / RL + dM; M += dM;
+      out.push({ w: F + L, f: F, l: L, m: M });
+    }
+    return out;
+  }
+
+  // 비용과 시간. months 기준 누적
+  function cost(items, attendance, months) {
+    const r = { initial: 0, monthly: 0, visits: 0, hours: 0, totalHours: 0, weekHours: 0 };
+    for (const it of items) {
+      const planned = it.week * WEEKS / 12;
+      r.initial += it.initial; r.monthly += it.monthly + it.per * planned;
+      r.visits += planned * months * attendance;
+      r.hours += planned * months * attendance * it.min / 60;
+      r.totalHours += planned * months * attendance * (it.min + it.travel) / 60;
+      r.weekHours += it.week * it.min / 60;
+    }
+    r.total = r.initial + r.monthly * months;
+    return r;
+  }
+  return { simulate, cost, estimateBF, bmi, clamp, SCENARIOS };
+})();
