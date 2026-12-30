@@ -9,13 +9,22 @@
   let r = diff(P('M', 25, 177, 77), [it('gym', { week: 3.5 })], 0, 73, 1);
   near('근력 10주 제지방(연구 +1.56)', r.l, 1.56, .35); near('근력 10주 체지방(연구 -0.55)', r.f, -.55, .2);
   r = diff(man, [it('gym')]); near('헬스3 1년 지방', r.f, -1.3, .06); near('헬스3 1년 제지방', r.l, 2.6, .06);
-  r = diff(man, [it('run')]); near('러닝3 1년 체중', r.w, -2.5, .06);
+  r = diff(man, [it('run', { min: 30 })]); near('러닝3 1년 체중', r.w, -2.5, .06);
   r = diff(man, [], 350); near('식단350 1년 체중', r.w, -5.1, .06);
   r = diff(man, [it('gym')], 350); near('헬스3+식단350 지방', r.f, -5.0, .06);
-  const s2 = diff(man, [it('swim', { week: 2 })]).w, s6 = diff(man, [it('swim', { week: 6 })]).w;
+  const s2 = diff(man, [it('swim', { week: 2, min: 50 })]).w, s6 = diff(man, [it('swim', { week: 6, min: 50 })]).w;
   near('수영 6회/2회 효과 비(3 미만)', s6 / s2, 2.9, .09);
-  near('러닝3 1년 비용', Engine.cost([it('run')], .8, 12).total, 262000, 1);
-  const thin = { sex: 'F', age: 25, h: 165, w: 51.5, bf: 20 }; near('저체중 하한 BMI', Engine.bmi(Engine.simulate(thin, [it('run')], 500, 1)[730].w, 165), 18.5, .15);
+  near('러닝3 1년 비용', Engine.cost([it('run', { min: 30 })], .8, 12).total, 262000, 1);
+  const thin = { sex: 'F', age: 25, h: 165, w: 51.5, bf: 20 }; near('저체중 하한 BMI', Engine.bmi(Engine.simulate(thin, [it('run', { min: 30 })], 500, 1)[730].w, 165), 18.5, .15);
+  // 마운자로: 임상 결과(위약 대비)와 대조
+  const big = P('M', 45, 174, 105), pen = (mg, pens, d) => { const a = Engine.simulate(big, [], 0, 1, 'mid', d), b = Engine.medicate(a, big, mg, pens); return (b[d].w / a[d].w - 1) * 100; };
+  near('마운자로 5mg 72주 %', pen(5, 72, 504), -11.9, .5); near('마운자로 10mg 72주 %', pen(10, 72, 504), -16.4, .6); near('마운자로 15mg 72주 %', pen(15, 72, 504), -17.8, .7);
+  near('36주 뒤 끊고 52주, 남은 감량 비율', pen(15, 36, 616) / pen(15, 36, 252), .47, .03);
+  near('5mg 펜 12개 비용', Engine.penCost(5, 12), 297000 + 391000 * 2, 1);
+  { const m = P('M', 30, 173, 72.5), r = Engine.medicate(Engine.simulate(m, [], 350, 1), m, 15, 104); near('마운자로 하한 BMI 20 이상', Math.min(...r.map(q => Engine.bmi(q.w, 173))), 20, .05); }
+  // 그려지는 몸의 부피가 체중과 맞는지
+  let wm = 0; for (const [sex, h, w, bf] of [['M', 174, 56, 11], ['M', 174, 80, 27], ['M', 174, 115, 38], ['F', 162, 46, 21], ['F', 162, 62, 34], ['F', 162, 90, 44]]) for (const v of [0, 1, -1]) wm = Math.max(wm, Math.abs(Avatar.solve({ sex, h, f: w * bf / 100, l: w * (1 - bf / 100), vol: { up: v, belly: -v, low: v } }).err));
+  near('그린 몸의 부피 최대 오차 %', wm * 100, 0, 1);
   // 부피가 체중과 맞는지
   let worst = 0, at = '';
   for (const sex of ['M', 'F']) for (const h of [150, 165, 180, 195]) for (const b of [18, 21, 25, 30, 38]) for (const bf of sex === 'M' ? [8, 15, 25, 35] : [16, 24, 33, 42]) for (const vol of [{ up: 0, belly: 0, low: 0 }, { up: 1, belly: -1, low: 1 }, { up: -1, belly: 1, low: -1 }]) {

@@ -3,74 +3,77 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#ffd45c">
+<meta name="theme-color" content="#dcdedb">
 <title>운동 가성비</title>
 <meta name="description" content="운동에 얼마를 투자하면 내 몸은 어떻게 달라질까?">
-<link rel="stylesheet" href="style.css?v=3">
+<link rel="stylesheet" href="style.css?v=4">
 </head>
 <body>
 <main id="app">
-  <header id="bar"><button id="back" aria-label="이전으로">←</button><div id="dots" aria-hidden="true"><i></i><i></i><i></i></div><span></span></header>
+  <header id="bar"><button id="back" aria-label="이전으로"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><p id="step"></p></header>
 
   <section class="screen" id="s-pick">
-    <div class="title"><h1>누구로 시작할까요?</h1><p>돈과 시간을 쓰면 몸이 어떻게 변할지 미리 봐요</p></div>
-    <div class="duo"><button data-sex="M"><canvas></canvas><b>남자</b></button><button data-sex="F"><canvas></canvas><b>여자</b></button></div>
+    <div class="head"><h1>얼마를 쓰면,<br>얼마나 변할까</h1></div>
+    <div class="split"><button data-sex="M"><canvas></canvas><span>남성</span></button><button data-sex="F"><canvas></canvas><span>여성</span></button></div>
   </section>
 
   <section class="screen" id="s-body" hidden>
-    <div class="stage"><canvas id="me" role="img" aria-label="내 캐릭터. 좌우로 밀면 돌아갑니다"></canvas><p class="tip" id="spinTip">↔ 밀어서 돌려보기</p></div>
+    <div class="stage"><canvas id="me" role="img" aria-label="내 몸. 좌우로 밀면 돌아갑니다"></canvas><p class="tip" id="spinTip">좌우로 밀어서 돌려보기</p><dl class="read"><div><dt>체지방률</dt><dd id="outBf"></dd></div><div><dt>허리</dt><dd id="outWaist"></dd></div></dl></div>
     <div class="panel">
-      <div class="tabs" id="bodyTabs" role="group" aria-label="조절할 항목"><button data-t="size">키 · 몸무게</button><button data-t="shape">체형 볼륨</button></div>
+      <div class="seg" id="bodyTabs"><button data-t="size">키 · 몸무게</button><button data-t="shape">체형</button></div>
       <div id="t-size">
-        <div class="dial" data-k="h"><span>키</span><button data-d="-1" aria-label="키 줄이기">−</button><input type="range" min="145" max="200" step="1" aria-label="키"><button data-d="1" aria-label="키 늘리기">+</button><b></b></div>
-        <div class="dial" data-k="w"><span>몸무게</span><button data-d="-1" aria-label="몸무게 줄이기">−</button><input type="range" min="38" max="140" step="1" aria-label="몸무게"><button data-d="1" aria-label="몸무게 늘리기">+</button><b></b></div>
-        <div class="dial" data-k="age"><span>나이</span><button data-d="-1" aria-label="나이 줄이기">−</button><input type="range" min="19" max="75" step="1" aria-label="나이"><button data-d="1" aria-label="나이 늘리기">+</button><b></b></div>
+        <div class="dial" data-k="h"><span>키</span><b></b><button data-d="-1" aria-label="키 줄이기">−</button><input type="range" min="145" max="200" step="1" aria-label="키"><button data-d="1" aria-label="키 늘리기">+</button></div>
+        <div class="dial" data-k="w"><span>몸무게</span><b></b><button data-d="-1" aria-label="몸무게 줄이기">−</button><input type="range" min="38" max="140" step="1" aria-label="몸무게"><button data-d="1" aria-label="몸무게 늘리기">+</button></div>
+        <div class="dial" data-k="age"><span>나이</span><b></b><button data-d="-1" aria-label="나이 줄이기">−</button><input type="range" min="19" max="75" step="1" aria-label="나이"><button data-d="1" aria-label="나이 늘리기">+</button></div>
       </div>
       <div id="t-shape" hidden>
         <label class="vol"><span>탄탄</span><input type="range" id="bf" step="0.5" aria-label="탄탄함과 말랑함"><span>말랑</span></label>
         <label class="vol"><span>배</span><input type="range" data-v="belly" min="-1" max="1" step="0.05" aria-label="배 볼륨"><span></span></label>
-        <label class="vol"><span>어깨·팔</span><input type="range" data-v="up" min="-1" max="1" step="0.05" aria-label="어깨와 팔 볼륨"><span></span></label>
-        <label class="vol"><span>엉덩이·허벅지</span><input type="range" data-v="low" min="-1" max="1" step="0.05" aria-label="엉덩이와 허벅지 볼륨"><span></span></label>
-        <p class="fine" id="bfOut"></p>
+        <label class="vol"><span>어깨 · 팔</span><input type="range" data-v="up" min="-1" max="1" step="0.05" aria-label="어깨와 팔 볼륨"><span></span></label>
+        <label class="vol"><span>하체</span><input type="range" data-v="low" min="-1" max="1" step="0.05" aria-label="엉덩이와 허벅지 볼륨"><span></span></label>
       </div>
-      <button class="go" id="toPlan">이게 나예요</button>
+      <button class="go" id="toPlan">운동 고르기</button>
     </div>
   </section>
 
   <section class="screen scrolly" id="s-plan" hidden>
-    <h2>어떤 운동을 할까요? <small>3개까지</small></h2>
+    <h2>운동 <small>3개까지, 한 번에 1시간</small></h2>
     <div class="cards" id="cards"></div>
     <div id="chosen"></div>
-    <h2>먹는 건요?</h2>
-    <div class="chips" id="diet"></div>
-    <h2>얼마나 오래 할까요?</h2>
-    <div class="chips" id="term"></div>
+    <h2>식단</h2>
+    <div class="seg" id="diet"></div>
+    <h2>마운자로 <small>주 1회 맞는 비만 치료 주사</small></h2>
+    <div id="pen"></div>
+    <h2>기간</h2>
+    <div class="term" id="term"></div>
     <div class="foot"><p id="preview" role="status"></p><button class="go" id="done">완료</button></div>
   </section>
 
   <section class="screen" id="s-play" hidden>
-    <div class="clock"><b id="month"></b><div class="track"><i id="trackFill"></i></div></div>
-    <div class="stage"><canvas id="morph" role="img" aria-label="시간에 따라 변하는 내 몸"></canvas><div id="coins" aria-hidden="true"></div></div>
+    <div class="clock"><b id="month"></b><div class="track"><i id="trackFill"></i></div><p id="penNow"></p></div>
+    <div class="stage"><canvas id="morph" role="img" aria-label="시간에 따라 변하는 내 몸"></canvas></div>
     <div class="live"><p>지금까지 쓴 돈</p><strong id="money">0원</strong><div class="mini"><span>체지방 <b id="lf"></b></span><span>근육 등 <b id="ll"></b></span><span>체중 <b id="lw"></b></span></div></div>
     <button class="skip" id="skip">건너뛰기</button>
   </section>
 
   <section class="screen scrolly" id="s-end" hidden>
-    <div class="title"><h1 id="endTitle"></h1><p id="endLine"></p></div>
-    <div class="duo end"><figure><canvas id="before" role="img" aria-label="지금 몸"></canvas><figcaption>지금</figcaption></figure><figure><canvas id="after" role="img" aria-label="변한 몸"></canvas><figcaption id="afterCap"></figcaption></figure></div>
-    <p class="fine center"><i class="ghost"></i>파란 테두리는 지금 몸이에요. 밀어서 돌려보세요</p>
+    <div class="head"><h1 id="endTitle"></h1><p id="endLine"></p></div>
+    <div class="pair"><figure><canvas id="before" role="img" aria-label="지금 몸"></canvas><figcaption>지금</figcaption></figure><figure><canvas id="after" role="img" aria-label="변한 몸"></canvas><figcaption id="afterCap"></figcaption></figure></div>
+    <p class="fine"><i class="ghost"></i>주황색 테두리가 지금 몸이에요</p>
     <div class="score" id="score"></div>
     <div class="bill" id="bill"></div>
-    <div class="row"><button class="sub" id="again">다시 보기</button><button class="go" id="other">다른 운동 해보기</button></div>
+    <p class="note" id="penNote"></p>
+    <div class="row"><button class="sub" id="again">다시 보기</button><button class="go" id="other">다르게 해보기</button></div>
     <div id="log"></div>
     <details><summary>이 숫자, 얼마나 믿어도 되나요?</summary>
       <p id="range"></p>
-      <p>연구 평균과 가정으로 계산한 추정치이고 의료 조언이 아니에요. 계획한 날의 80%를 간다고 봤어요. 유산소 효과는 연구보다 작게, 유산소만 할 때의 근육 손실은 실제보다 크게 나올 수 있어요. 1년이 넘는 예측은 연구가 적어요.</p>
-      <p>만 19세 미만, 임신·수유 중이거나 치료 중인 분, 비만 치료제를 쓰는 분, 운동선수에게는 맞지 않아요. 가격은 <span id="asOf"></span> 기준 대략값이에요. 입력한 정보는 이 기기에만 저장돼요.</p>
-      <p>근거: <a href="https://doi.org/10.3390/nu18121935">한국인 체지방률 연구</a> · <a href="https://pubmed.ncbi.nlm.nih.gov/21872751/">체중 변화 모델</a> · <a href="https://www.ncbi.nlm.nih.gov/pmc/articles/PMC11672165/">유산소 연구</a> · <a href="https://www.ncbi.nlm.nih.gov/pmc/articles/PMC7068252/">근력 운동 연구</a> · <a href="https://pacompendium.com/">운동 강도 자료</a></p>
+      <p>연구 평균과 가정으로 계산한 추정치이고 의료 조언이 아니에요. 운동은 한 번에 1시간, 계획한 날의 80%를 간다고 봤어요. 유산소 효과는 연구보다 작게, 유산소만 할 때의 근육 손실은 실제보다 크게 나올 수 있어요. 1년이 넘는 예측은 연구가 적어요.</p>
+      <p>마운자로는 의사 처방이 필요한 약이에요. 임상 72주 결과에서 위약 효과를 뺀 값을 썼고, 2.5mg으로 시작해 4주마다 한 단계씩 올린다고 봤어요. 7.5mg과 12.5mg은 임상 용량 사이를 이은 값이에요. 메스꺼움과 설사가 흔하고, 임신 중이거나 갑상선 수질암 병력·가족력이 있으면 맞으면 안 돼요. 진료비는 뺐어요. 허리 변화는 임상 결과보다 조금 크게 나올 수 있어요.</p>
+      <p>만 19세 미만, 임신·수유 중이거나 치료 중인 분, 운동선수에게는 맞지 않아요. 운동 가격은 <span id="asOf"></span>, 마운자로 가격은 2026년 11월 약국 평균 기준이에요. 입력한 정보는 이 기기에만 저장돼요.</p>
+      <p>근거: <a href="https://doi.org/10.3390/nu18121935">한국인 체지방률</a> · <a href="https://pubmed.ncbi.nlm.nih.gov/21872751/">체중 변화 모델</a> · <a href="https://www.ncbi.nlm.nih.gov/pmc/articles/PMC11672165/">유산소</a> · <a href="https://www.ncbi.nlm.nih.gov/pmc/articles/PMC7068252/">근력 운동</a> · <a href="https://pacompendium.com/">운동 강도</a> · <a href="https://www.acc.org/Latest-in-Cardiology/Clinical-Trials/2022/08/04/15/32/SURMOUNT-1">마운자로 효과</a> · <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC11965027/">마운자로와 근육</a> · <a href="https://jamanetwork.com/journals/jamainternalmedicine/fullarticle/2812936">끊은 뒤 변화</a> · <a href="https://www.lilly.com/kr/open-letter-regarding-use-medicine">처방 기준</a> · <a href="https://doctornow.co.kr/content/magazine/43891647b9ac49daad03add22ca1b7ef">마운자로 가격</a> · 사람 형태: <a href="http://www.makehumancommunity.org">MakeHuman</a>(CC0)</p>
     </details>
   </section>
 </main>
-<script src="js/data.js?v=3"></script><script src="js/engine.js?v=3"></script><script src="js/body.js?v=3"></script><script src="js/avatar.js?v=3"></script><script src="js/app.js?v=3"></script>
+<script src="js/data.js?v=4"></script><script src="js/icons.js?v=4"></script><script src="js/engine.js?v=4"></script><script src="js/body.js?v=4"></script><script src="js/human.js?v=4"></script><script src="js/avatar.js?v=4"></script><script src="js/app.js?v=4"></script>
 </body>
 </html>

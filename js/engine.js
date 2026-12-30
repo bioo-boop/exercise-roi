@@ -77,5 +77,18 @@ const Engine = (() => {
     r.total = r.initial + r.monthly * months;
     return r;
   }
-  return { simulate, cost, estimateBF, bmi, clamp, SCENARIOS };
+  // 마운자로: 주 1회 펜 1개. 4주마다 한 단계씩 올려 목표 용량까지 간다. week는 0부터
+  const penDose = (mg, week) => { const D = DATA.pen.doses; return D[Math.min(D.findIndex(d => d.mg === mg), Math.floor(week / 4))]; };
+  const penCost = (mg, pens) => { let c = 0; for (let i = 0; i < pens; i++) c += penDose(mg, i).box / 4; return c; };
+  // 운동·식단 결과에 약의 추가 감량을 곱해 얹는다. 준 체중의 75%는 지방, 25%는 제지방(SURMOUNT-1 DXA).
+  // 끊으면 1년에 감량분의 절반 남짓이 돌아온다(SURMOUNT-4)
+  function medicate(res, person, mg, pens, scenario = 'mid') {
+    const k = { low: .65, mid: 1, high: 1.3 }[scenario], w0 = person.w, floor = 20 * (person.h / 100) ** 2; let x = 0;
+    return res.map((r, d) => {
+      if (d) { const wk = Math.floor((d - 1) / 7), on = wk < pens; x += on ? (penDose(mg, wk).loss * 1.025 * k - x) / (16 * 7) : -x / (69 * 7); }
+      const kg = Math.max(0, Math.min(r.w * x, r.w - floor)), f = Math.max(.05 * r.w, r.f - .75 * kg), l = r.l - .25 * kg;
+      return { w: f + l, f, l, m: r.m };
+    });
+  }
+  return { simulate, medicate, penDose, penCost, cost, estimateBF, bmi, clamp, SCENARIOS };
 })();
