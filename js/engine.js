@@ -22,6 +22,7 @@ const Engine = (() => {
   };
   const saturate = k => (k <= 1000 ? k : 1000 * (k / 1000) ** 0.585);
   const freqEffect = s => (1 - Math.exp(-Math.min(s, 5) / 1.5)) / (1 - Math.exp(-3.5 / 1.5));
+  const met = (e, v) => { const i = Math.min(1, Math.floor(v)); return e.met[i] + (e.met[i + 1] - e.met[i]) * (v - i); };   // 강도 0 낮음, 1 보통, 2 높음. 사이 값은 잇는다
   const ageFactor = a => clamp(1 - 0.5 * (a - 40) / 25, 0.5, 1);
 
   // person {sex, age, h, w, bf}, items [{id, week, min, level}], dietKcal, attendance 0~1
@@ -40,7 +41,7 @@ const Engine = (() => {
     for (const it of items) {
       const e = DATA.exercises[it.id];
       stim += it.week * att * e.hyper;
-      perKg += (e.met[it.level] - 1) * it.min / 60 * e.active * it.week * att;
+      perKg += (met(e, it.level) - 1) * it.min / 60 * e.active * it.week * att;
     }
     const fq = stim > 0 ? freqEffect(stim) : 0;
     const out = [{ w, f: F, l: L, m: 0 }];

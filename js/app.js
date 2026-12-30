@@ -1,12 +1,12 @@
 (() => {
-  const $ = id => document.getElementById(id), all = (q, r = document) => [...r.querySelectorAll(q)], KEY = 'exercise-roi-v2', ATT = .8;
+  const $ = id => document.getElementById(id), all = (q, r = document) => [...r.querySelectorAll(q)], KEY = 'exercise-roi-v2', ATT = .9, LEVEL = 1.5;   // 조금 열심히 하는 사람 기준: 계획의 90% 출석, 강도는 보통과 높음의 중간
   const TERMS = [[1, '1개월'], [3, '3개월'], [6, '6개월'], [12, '1년'], [24, '2년']];
   const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const newItem = id => { const e = DATA.exercises[id]; return { id, week: e.week, min: e.min, travel: e.travel, level: 1, ...DATA.prices[id] }; };
+  const newItem = id => { const e = DATA.exercises[id]; return { id, week: e.week, min: e.min, travel: e.travel, level: LEVEL, ...DATA.prices[id] }; };
   const DEF = { M: { h: 173, w: 75 }, F: { h: 161, w: 58 } };
   let S = { sex: null, age: 30, h: 173, w: 75, bfOff: 0, vol: { up: 0, belly: 0, low: 0 }, items: [], diet: 0, term: 12, pen: 0, pens: null };   // pen: 마운자로 목표 용량(mg), pens: 맞을 펜 수(null이면 기간 내내)
   try { S = { ...S, ...JSON.parse(localStorage.getItem(KEY)) }; } catch (e) { /* 저장값이 없거나 깨지면 기본값 */ }
-  S.items = S.items.filter(i => DATA.exercises[i.id]).map(i => ({ ...i, min: 60, travel: 0 }));
+  S.items = S.items.filter(i => DATA.exercises[i.id]).map(i => ({ ...i, min: 60, travel: 0, level: LEVEL }));
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { /* 저장할 수 없는 환경 */ } };
   let log = [], theta = 0;                       // log: 이번에 해 본 계획들
 
@@ -169,9 +169,15 @@
     const ok = r => r.sure >= .5 && !r.flex;       // 유연성 운동과 거의 안 빠지는 것은 1kg당 비용이 뜻이 없다
     const good = rows.filter(ok).map(r => ({ ...r, per: r.cost / -r.f })).sort((a, b) => a.per - b.per), weak = rows.filter(r => !ok(r));
     if (!good.length) { $('value').innerHTML = ''; return; }
+    // 숫자는 계산값 그대로 두고 표현만 과장한다: 별명, 10만원어치 막대, 치킨 환산(한 마리 2만원)
     const pen = good.find(r => r.pen), ref = good.find(r => r.own && !r.pen) || good.find(r => !r.pen), times = x => x < 10 ? x.toFixed(1) : Math.round(x);
-    let say = ''; if (pen && ref) { const x = pen.per / ref.per, y = pen.f / ref.f; say = `마운자로는 체지방 1kg 빼는 데 <b>${won(pen.per)}</b>. ` + (x >= 1.15 ? `${ref.name}보다 ${times(x)}배 비싸${y >= 1.15 ? `지만, 빠지는 양은 ${times(y)}배예요` : '요'}.` : x > .87 ? `${ref.name} 비용과 비슷해요.` : `${ref.name}보다 싸요.`); }
-    $('value').innerHTML = `<h2>가성비 <small>${termName(S.term)} 동안 하나만 했다면</small></h2>${say ? `<p class="say">${say}</p>` : ''}<table><thead><tr><th></th><th>체지방</th><th>쓴 돈</th><th>1kg당</th></tr></thead><tbody>${good.map(r => `<tr class="${r.pen ? 'pen' : r.own ? 'now' : ''}"><td>${r.name} <small>${r.sub}</small><br><small>근육 등 ${sg(r.l)}, ${r.hours ? Math.round(r.hours) + '시간' : '운동 0시간'}</small></td><td>${sg(r.f)}</td><td>${won(r.cost)}</td><td><b>${won(r.per)}</b></td></tr>`).join('')}</tbody></table><p class="hint">${penOk() ? '' : `마운자로는 BMI ${DATA.pen.minBMI}부터 비교할 수 있어요. `}식단은 먹던 대로일 때예요.${weak.length ? ` ${weak.map(r => r.name).join(', ')}: 살 빼기가 목적이 아니거나 이 기간에 적게 빠져서 순위에서 뺐어요.` : ''} 근육, 체력, 유연성은 이 순위에 들어 있지 않아요.</p>`;
+    const gram = r => 1e5 / Math.max(r.per, 1), fat = k => k >= 1 ? k.toFixed(1) + 'kg' : Math.round(k * 1000) + 'g', chicken = v => { const n = Math.round(v / 2e4); return n > 0 ? `치킨 ${n}마리 값` : '치킨 한 마리도 안 되는 값'; };
+    const king = good[0], best = (list, f) => list.reduce((a, b) => f(b) > f(a) ? b : a), nick = new Map(), name = (r, t) => nick.set(r, [...(nick.get(r) || []), t]);
+    if (good.length > 2) { name(king, '가성비 왕'); name(best(good, r => -r.f), '감량 왕'); const m = best(good, r => r.l); if (m.l > .5) name(m, '근육 왕'); name(good[good.length - 1], '지갑 파괴왕'); }
+    const lead = good.length > 1 ? good[1].per / king.per : 0;
+    let say = `<p class="crown">${king.name}${lead >= 1.5 ? ', 압도적 1등' : good.length > 1 ? ', 간발의 1등' : '만 순위에 남았어요'}<strong>10만원에 지방 ${fat(gram(king))}</strong></p>`;
+    if (pen) { const x = ref && pen.per / ref.per, y = ref && pen.f / ref.f; say += `<p class="say">마운자로로 지방 1kg 빼기는 <b>${chicken(pen.per)}</b>. ` + (!ref ? '' : x >= 1.15 ? `${ref.name}보다 ${times(x)}배 비싸${y >= 1.15 ? `지만, 땀 한 방울 없이 ${times(y)}배 빠져요` : '요'}.` : x > .87 ? `${ref.name}에 드는 돈과 비슷해요.` : `${ref.name}보다 오히려 싸요.`) + '</p>'; }
+    $('value').innerHTML = `<h2>가성비 <small>${termName(S.term)} 동안 하나만 했다면</small></h2>${say}<p class="hint">막대는 10만원으로 빠지는 지방</p><ol class="rank">${good.map(r => `<li class="${r.pen ? 'pen' : r.own ? 'now' : ''}"><div><b>${r.name}</b> <small>${r.sub}</small>${(nick.get(r) || []).map(t => `<em>${t}</em>`).join('')}<strong>${fat(gram(r))}</strong></div><i style="width:${Math.max(.6, gram(r) / gram(king) * 100).toFixed(1)}%"></i><small>${[`1kg에 ${won(r.per)}`, `총 ${won(r.cost)}에 ${sg(r.f)}`, `근육 등 ${sg(r.l)}`, `땀 ${Math.round(r.hours)}시간`].map(t => `<span>${t}</span>`).join(' · ')}</small></li>`).join('')}</ol><p class="hint">별명과 치킨(한 마리 2만원)은 재미로 붙였고, 숫자는 계산한 추정치 그대로예요. ${penOk() ? '' : `마운자로는 BMI ${DATA.pen.minBMI}부터 비교할 수 있어요. `}식단은 먹던 대로일 때예요.${weak.length ? ` ${weak.map(r => r.name).join(', ')}: 살 빼기가 목적이 아니거나 이 기간에 적게 빠져서 순위에서 뺐어요.` : ''} 체력과 유연성은 이 순위에 들어 있지 않아요.</p>`;
   }
   let A0, Z0; const drawPair = fast => { const o = { fast: fast === true }; Avatar.draw($('before'), A0, theta, null, o); Avatar.draw($('after'), Z0, theta, A0, o); };
   function drawEnd() {
