@@ -22,6 +22,19 @@ const Avatar = (() => {
     return { up, belly, low };
   })();
 
+  // 볼살: 광대 아래 볼, 턱선, 턱 밑. 양은 BMI만으로 정한다(사용자가 조절하지 않는다)
+  const FACE = (() => {
+    const o = [];
+    for (let i = 0; i < N; i++) {
+      const sx = REST[i * 3], x = abs(sx), y = REST[i * 3 + 1], z = REST[i * 3 + 2]; if (y < 5.4 || y > 7.3 || x > 1.1) continue;
+      const cheek = G(x - .60, .30) * G(y - 6.74, .34) * ss(.1, .75, z), jaw = G(x - .60, .32) * G(y - 6.36, .30) * ss(-.3, .5, z), chin = G(x, .50) * G(y - 6.02, .26) * ss(.0, .8, z);
+      const side = .17 * cheek + .15 * jaw + .02 * chin, front = .08 * cheek + .03 * jaw + .05 * chin, down = .02 * cheek + .05 * jaw + .12 * chin;
+      if (side + front + down > .001) o.push([i * 3, side * Math.sign(sx) * ss(.15, .5, x), -down, front]);
+    }
+    return o;
+  })();
+  const puff = o => { const d = (o.f + o.l) / (o.h / 100) ** 2 - 22; return d < 0 ? max(-.35, d * .07) : 1.05 * (1 - Math.exp(-d / 10)); };   // 살이 찔수록 천천히 는다
+
   // ---- 몸 모양 ----
   function normals(P, out) {
     out.fill(0);
@@ -32,11 +45,12 @@ const Avatar = (() => {
     }
     for (let i = 0; i < out.length; i += 3) { const l = 1 / (hypot(out[i], out[i + 1], out[i + 2]) || 1); out[i] *= l; out[i + 1] *= l; out[i + 2] *= l; }
   }
-  function morph(sex, m, w, vol, P, Nn, s = 1) {      // s: 형태 데이터 범위를 벗어난 몸의 굵기 보정
+  function morph(sex, m, w, vol, P, Nn, s = 1, c = 0) {      // s: 형태 데이터 범위를 벗어난 몸의 굵기 보정
     const M = model(sex); P.set(M.base);
     const mm = clamp(m, -1, 1.25), tri = v => [max(0, -v), 1 - abs(v), max(0, v)], a = tri(mm), b = tri(w);
     for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) { const k = a[i] * b[j], T = M.t['' + i + j]; if (!T || abs(k) < 1e-4) continue; for (let q = 0; q < P.length; q++) P[q] += k * T[q]; }
     if (vol && (vol.up || vol.belly || vol.low)) { normals(P, Nn); for (let i = 0; i < N; i++) { const d = vol.up * PUSH.up[i] + vol.belly * PUSH.belly[i] + vol.low * PUSH.low[i]; if (d) for (let k = 0; k < 3; k++) P[i * 3 + k] += d * Nn[i * 3 + k]; } }
+    if (c) for (const [q, x, y, z] of FACE) { P[q] += c * x; P[q + 1] += c * y; P[q + 2] += c * z; }
     if (s !== 1) for (let q = 0; q < P.length; q += 3) { P[q] *= s; P[q + 2] = (P[q + 2] - .3) * s + .3; }
     return P;
   }
@@ -51,15 +65,15 @@ const Avatar = (() => {
   const muscle = o => { const h2 = (o.h / 100) ** 2, d = o.f / h2 - (o.sex === 'M' ? 4.5 : 6.5); return (o.l / h2 - FFMI[o.sex] - .35 * max(0, d)) / 5.5 - clamp(d / 8.5, -.25, .85); };
   // 부피가 맞는 체중 계수를 할선법으로 찾는다
   function solve(o) {
-    const H = o.h / 100, want = (o.f / 900 + o.l / 1100) / H ** 3, m = muscle(o), at = w => measure(morph(o.sex, m, w, o.vol, tmpP, tmpN)).v - want;
+    const H = o.h / 100, want = (o.f / 900 + o.l / 1100) / H ** 3, m = muscle(o), c = puff(o), at = w => measure(morph(o.sex, m, w, o.vol, tmpP, tmpN, 1, c)).v - want;
     let w0 = 0, f0 = at(0), w1 = f0 < 0 ? .6 : -.6, f1 = at(w1);
     for (let k = 0; k < 6 && abs(f1) > want * .0015; k++) { const w2 = clamp(w1 - f1 * (w1 - w0) / (f1 - f0 || 1e-9), -1.7, 3.2); w0 = w1; f0 = f1; w1 = w2; f1 = at(w1); }
-    const s = abs(f1) > want * .002 ? sqrt(want / (f1 + want)) : 1, v = s === 1 ? f1 : measure(morph(o.sex, m, w1, o.vol, tmpP, tmpN, s)).v - want;
-    return { sex: o.sex, m, w: w1, s, vol: o.vol, err: v / want };
+    const s = abs(f1) > want * .002 ? sqrt(want / (f1 + want)) : 1, v = s === 1 ? f1 : measure(morph(o.sex, m, w1, o.vol, tmpP, tmpN, s, c)).v - want;
+    return { sex: o.sex, m, w: w1, s, c, vol: o.vol, err: v / want };
   }
   const shapes = new WeakMap(), coef = B => { let c = B.k || shapes.get(B); if (!c) shapes.set(B, c = solve(B.o)); return c; };
   // 두 몸 사이의 중간 몸(애니메이션용: 부피 계산을 되풀이하지 않는다)
-  const between = (a, b, t) => ({ k: { sex: a.sex, m: a.m + (b.m - a.m) * t, w: a.w + (b.w - a.w) * t, s: a.s + (b.s - a.s) * t, vol: a.vol } });
+  const between = (a, b, t) => ({ k: { sex: a.sex, m: a.m + (b.m - a.m) * t, w: a.w + (b.w - a.w) * t, s: a.s + (b.s - a.s) * t, c: a.c + (b.c - a.c) * t, vol: a.vol } });
 
   // ---- 셰이더 ----
   const COMMON = `#version 300 es
@@ -190,8 +204,8 @@ void main(){
 
   const P = new Float32Array(N * 3), Nn = new Float32Array(N * 3); let loaded = null;
   function load(k) {
-    const key = [k.sex, k.m.toFixed(4), k.w.toFixed(4), k.s.toFixed(4), k.vol ? [k.vol.up, k.vol.belly, k.vol.low] : ''].join(); if (loaded && loaded.key === key) return loaded.fit;
-    morph(k.sex, k.m, k.w, k.vol, P, Nn, k.s); normals(P, Nn); const m = measure(P);
+    const key = [k.sex, k.m.toFixed(4), k.w.toFixed(4), k.s.toFixed(4), k.c.toFixed(4), k.vol ? [k.vol.up, k.vol.belly, k.vol.low] : ''].join(); if (loaded && loaded.key === key) return loaded.fit;
+    morph(k.sex, k.m, k.w, k.vol, P, Nn, k.s, k.c); normals(P, Nn); const m = measure(P);
     gl.bindBuffer(gl.ARRAY_BUFFER, buf.p); gl.bufferSubData(gl.ARRAY_BUFFER, 0, P); gl.bindBuffer(gl.ARRAY_BUFFER, buf.n); gl.bufferSubData(gl.ARRAY_BUFFER, 0, Nn);
     const q = ANCHOR * 3; loaded = { key, tail: [0, P[q + 1] - REST[q + 1], P[q + 2] - REST[q + 2]], fit: [m.lo, 1 / m.h, .35, 0] }; return loaded.fit;
   }

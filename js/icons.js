@@ -3,6 +3,7 @@ const ICON = (() => {
   const h = (x, y, r = 4) => `<circle cx="${x}" cy="${y}" r="${r}" fill="currentColor" stroke="none"/>`, p = d => `<path d="${d}"/>`, c = (x, y, r) => `<circle cx="${x}" cy="${y}" r="${r}"/>`;
   const wave = 'q4.75-4 9.5 0t9.5 0 9.5 0 9.5 0';
   const D = {
+    pen: p('M20 4H28V10M20 4V10M17 10H31V36H17zM17 18H31M17 26H31M19 36L20 43H28L29 36'),
     gym: h(24, 15) + p('M5 8H43M10 3.500V12.500M38 3.500V12.500M14 8L16 18L24 22.500L32 18L34 8M24 22.500V31M17 44V36L24 31L31 36V44'),
     pt: h(14, 9) + p('M14 15.500V29M14 29L9 43M14 29L19 43M14 18L23 23L29 20') + h(35, 17) + p('M35 23L31 33L39 34L37 43M34 24L25 28'),
     crossfit: p('M16.500 21C12 5 36 5 31.500 21') + c(24, 31, 12),
