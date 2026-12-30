@@ -33,7 +33,7 @@ const Avatar = (() => {
       P.push({ kind: 'arm', s, y0: Y - ARM, y1: Y + r0 * .95, at: y => { const t = (Y - y) / ARM, r = t < 0 ? sqrt(max(0, r0 * r0 * .9 - (y - Y) ** 2)) : ra(t); return [s * (B.xs + (ex - B.xs) * max(t, 0)), sz + az(max(t, 0)), r, r * 1.04]; } });
       P.push({ kind: 'hand', s, y0: Y - ARM - .092, y1: Y - ARM + .006, at: y => { const d = max(0, Y - ARM - y), q = d > .075 ? sqrt(max(0, 1 - ((d - .075) / .017) ** 2)) : 1; return [s * (ex + d * .05), sz + .022 + d * .06, handA(d) * q, handB(d) * q]; } });
       const g = B.rl(.45) / .0485; ball('blob', s * .042 * g, .500, B.c(.507) - B.b(.507) * .50, .046 * g, .056, .036 * g);
-      ball('blob', s * (B.xs - .032), .797, sz, .046, .0265, .034);
+      ball('cap', s * (B.xs - .036), .795, sz - .006, .048, .0265, .022);   // 어깨선만 채우고 앞면에는 드러나지 않게
       if (F) { const k = clamp(.86 + 1.1 * (B.bf - .22), .75, 1.25); ball('blob', s * .040 * k, .722, B.c(.722) + B.b(.722) * .60, .037 * k, .036 * k, .036 * k); }
       else { const k = clamp(.9 + B.dLkg * .012, .8, 1.2); const u = clamp((B.dLkg + 4) / 14, 0, 1); ball('blob', s * .043 * k, .744, B.c(.744) + B.b(.744) * (.46 + .10 * u), .052 * k, .040 * k, .022 * k); }
     }
@@ -42,7 +42,7 @@ const Avatar = (() => {
 
   // 표면 위치(몸 기준 x, y, z)로 재질과 그늘 선을 정한다. 반환: 재질 + 어둡기(0~.99)
   function material(kind, F, x, y, z, lean, mus) {
-    if (kind === 'blob') kind = 'torso';
+    if (kind === 'blob' || kind === 'cap') kind = 'torso';
     const X = abs(x);
     if (kind === 'hair') return HAIR; if (kind === 'shoe') return y < .009 ? HAIR : SHOE;
     if (kind === 'head') {
@@ -92,7 +92,7 @@ const Avatar = (() => {
         const mx = px * C + pz * D, mz = -px * D + pz * C, hw = sqrt(a * a * C * C + b * b * D * D);
         const ia = 1 / (a * a), ib = 1 / (b * b), A = D * D * ia + C * C * ib, Q = D * C * (ib - ia), E = C * C * ia + D * D * ib;
         const x0 = max(0, floor(ox + (mx - hw) * S)), x1 = min(W - 1, ceil(ox + (mx + hw) * S));
-        const k = p.kind === 'blob' ? .045 : limb ? (y > .74 ? .065 * ss(.72, .78, y) : .0001) : p.kind === 'nose' ? .004 : p.kind === 'hair' || p.kind === 'head' || p.kind === 'shoe' ? .0001 : .014;
+        const k = p.kind === 'blob' ? .045 : p.kind === 'cap' ? .012 : limb ? (y > .74 ? .034 * ss(.72, .78, y) : .0001) : p.kind === 'nose' ? .004 : p.kind === 'hair' || p.kind === 'head' || p.kind === 'shoe' ? .0001 : .014;
         for (let i = x0; i <= x1; i++) {
           let u = (i - ox) / S - mx; const cov = clamp((hw - abs(u)) * S + .5, 0, 1); if (cov <= 0) continue;
           u = clamp(u, -hw * .9995, hw * .9995);
