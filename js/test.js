@@ -18,18 +18,19 @@
   const thin = { sex: 'F', age: 25, h: 165, w: 51.5, bf: 20 }; near('저체중 하한 BMI', Engine.bmi(Engine.simulate(thin, [it('run')], 500, 1)[730].w, 165), 18.5, .15);
   // 부피가 체중과 맞는지
   let worst = 0, at = '';
-  for (const sex of ['M', 'F']) for (const h of [150, 165, 180, 195]) for (const b of [18, 21, 25, 30, 38]) for (const bf of sex === 'M' ? [8, 15, 25, 35] : [16, 24, 33, 42]) for (const dist of [-1, 0, 1]) {
+  for (const sex of ['M', 'F']) for (const h of [150, 165, 180, 195]) for (const b of [18, 21, 25, 30, 38]) for (const bf of sex === 'M' ? [8, 15, 25, 35] : [16, 24, 33, 42]) for (const vol of [{ up: 0, belly: 0, low: 0 }, { up: 1, belly: -1, low: 1 }, { up: -1, belly: 1, low: -1 }]) {
     const w = b * (h / 100) ** 2, ffmi = b * (1 - bf / 100); if (ffmi < (sex === 'M' ? 14.5 : 12) || ffmi > (sex === 'M' ? 26 : 21)) continue;
-    const f = w * bf / 100, l = w - f, v = Body.build({ sex, h, f, l, dist }).volume, want = f / 900 + l / 1100, e = Math.abs(v / want - 1);
-    if (e > worst) { worst = e; at = `${sex} ${h}cm BMI${b} BF${bf} dist${dist}`; }
+    const f = w * bf / 100, l = w - f, v = Body.build({ sex, h, f, l, vol }).volume, want = f / 900 + l / 1100, e = Math.abs(v / want - 1);
+    if (e > worst) { worst = e; at = `${sex} ${h}cm BMI${b} BF${bf} 배${vol.belly}`; }
   }
   near(`부피 최대 오차 % (${at})`, worst * 100, 0, 1);
-  const B = (sex, h, w, bf, dist = 0) => Body.build({ sex, h, f: w * bf / 100, l: w * (1 - bf / 100), dist });
-  const w1 = B('M', 174, 80, 26.2).waist, w2 = Body.build({ sex: 'M', h: 174, f: 80 * .262 - 1.7, l: 80 * .738 - .9, dist: 0 }).waist;
+  const B = (sex, h, w, bf) => Body.build({ sex, h, f: w * bf / 100, l: w * (1 - bf / 100) });
+  const w1 = B('M', 174, 80, 26.2).waist, w2 = Body.build({ sex: 'M', h: 174, f: 80 * .262 - 1.7, l: 80 * .738 - .9 }).waist;
   out.push(`참고  남 174/80 허리 ${w1.toFixed(1)}cm, 러닝 1년 뒤 ${w2.toFixed(1)}cm → 1kg당 ${((w1 - w2) / 2.6).toFixed(2)}cm (연구 1.08)`);
   out.push(`참고  허리: 남 174/65 ${B('M', 174, 65, 17).waist.toFixed(0)}, 남 174/110 ${B('M', 174, 110, 36).waist.toFixed(0)}, 여 162/52 ${B('F', 162, 52, 27).waist.toFixed(0)}, 여 162/62 ${B('F', 162, 62, 34).waist.toFixed(0)}, 여 162/90 ${B('F', 162, 90, 44).waist.toFixed(0)}`);
   document.getElementById('o').textContent = (bad ? `실패 ${bad}건\n` : '모두 통과\n') + out.join('\n');
   const g = document.getElementById('g');
-  const list = [['M', 174, 56, 11], ['M', 174, 70, 20], ['M', 174, 80, 12], ['M', 174, 80, 26], ['M', 174, 80, 34], ['M', 174, 110, 37], ['F', 162, 48, 21], ['F', 162, 56, 28], ['F', 162, 62, 22], ['F', 162, 62, 34], ['F', 162, 62, 34, -1], ['F', 162, 62, 34, 1], ['F', 162, 90, 44]];
-  for (const q of list) for (const v of ['front', 'side']) g.insertAdjacentHTML('beforeend', `<figure>${Body.svg(v, B(...q), null, '')}<figcaption>${q.join(' ')}</figcaption></figure>`);
+  const list = [['M', 174, 56, 11], ['M', 174, 70, 20], ['M', 174, 80, 12], ['M', 174, 80, 26], ['M', 174, 110, 37], ['F', 162, 48, 21], ['F', 162, 56, 28], ['F', 162, 62, 22], ['F', 162, 62, 34], ['F', 162, 90, 44]];
+  for (const q of list) for (const t of [0, .7, 1.57, 3.14]) { g.insertAdjacentHTML('beforeend', `<figure><canvas></canvas><figcaption>${q.join(' ')}</figcaption></figure>`); Avatar.draw(g.lastElementChild.firstElementChild, B(...q), t); }
+  const c = g.querySelector('canvas'), t0 = performance.now(); for (let i = 0; i < 20; i++) Avatar.draw(c, B('F', 162, 62, 34), i / 3, B('F', 162, 70, 38)); document.title = '한 장 ' + ((performance.now() - t0) / 20).toFixed(1) + 'ms';
 })();

@@ -4,21 +4,21 @@ const DATA = {
   // met: 낮음/보통/높음, active: 실제 운동 비율, hyper: 근성장 계수
   // cardio·flex: 0 거의 없음, 1 일부, 2 주효과
   exercises: {
-    gym:      { name: '헬스',        met: [3.0, 3.5, 6.0], active: 1,    hyper: 1,   cardio: 1, flex: 0, week: 3, min: 60,  travel: 30, note: '근육을 늘리는 데 가장 유리' },
-    pt:       { name: 'PT',          met: [3.0, 3.5, 6.0], active: 1,    hyper: 1,   cardio: 1, flex: 0, week: 2, min: 50,  travel: 30, note: '자세를 배우고 꾸준히 나가기 좋음. 비용이 큼' },
-    crossfit: { name: '크로스핏',    met: [5.0, 7.0, 7.5], active: 0.6,  hyper: 0.7, cardio: 2, flex: 1, week: 3, min: 60,  travel: 30, note: '근력과 체력을 함께. 초보자는 부상 주의' },
-    swim:     { name: '수영',        met: [4.6, 5.8, 8.0], active: 0.7,  hyper: 0,   cardio: 2, flex: 1, week: 3, min: 50,  travel: 40, note: '관절 부담이 적은 전신 유산소' },
-    run:      { name: '러닝',        met: [7.5, 8.5, 9.3], active: 1,    hyper: 0,   cardio: 2, flex: 0, week: 3, min: 30,  travel: 10, note: '돈과 시간 대비 감량 효율이 높음. 무릎·날씨 영향' },
-    cycle:    { name: '사이클(야외)', met: [4.0, 6.8, 8.0], active: 0.9,  hyper: 0,   cardio: 2, flex: 0, week: 2, min: 60,  travel: 15, note: '자전거 구입비가 큼. 날씨 영향' },
-    bike:     { name: '실내 자전거', met: [4.0, 5.8, 6.8], active: 1,    hyper: 0,   cardio: 2, flex: 0, week: 3, min: 40,  travel: 0,  note: '이동 시간 없이 집에서 가능' },
-    hike:     { name: '등산',        met: [3.8, 5.3, 6.0], active: 0.85, hyper: 0,   cardio: 2, flex: 0, week: 1, min: 180, travel: 90, note: '한 번에 오래. 이동 시간이 김' },
-    walk:     { name: '걷기',        met: [3.5, 3.8, 4.8], active: 1,    hyper: 0,   cardio: 1, flex: 0, week: 5, min: 40,  travel: 0,  note: '거의 무료이고 시작하기 가장 쉬움' },
-    pilates:  { name: '필라테스',    met: [1.8, 2.8, 3.5], active: 1,    hyper: 0,   cardio: 0, flex: 2, week: 2, min: 50,  travel: 30, note: '자세와 유연성 목적. 감량 효과는 작음' },
-    yoga:     { name: '요가',        met: [2.3, 2.3, 4.0], active: 1,    hyper: 0,   cardio: 0, flex: 2, week: 2, min: 60,  travel: 30, note: '유연성과 이완 목적. 감량 효과는 작음' },
-    stretch:  { name: '스트레칭',    met: [2.3, 2.3, 2.3], active: 1,    hyper: 0,   cardio: 0, flex: 2, week: 5, min: 15,  travel: 0,  note: '체형보다 유연성을 위한 보조 운동' },
-    badminton:{ name: '배드민턴',    met: [4.5, 5.5, 7.0], active: 0.7,  hyper: 0,   cardio: 2, flex: 1, week: 2, min: 90,  travel: 30, note: '함께 하는 재미. 급격한 방향 전환 주의' },
-    tennis:   { name: '테니스',      met: [4.5, 6.0, 8.0], active: 0.7,  hyper: 0,   cardio: 2, flex: 1, week: 2, min: 60,  travel: 30, note: '레슨비와 코트비가 듦' },
-    etc:      { name: '기타 운동',   met: [3.0, 5.0, 7.0], active: 1,    hyper: 0,   cardio: 1, flex: 0, week: 2, min: 60,  travel: 0,  note: '강도와 비용을 직접 입력' },
+    gym:      { icon: '🏋️', name: '헬스',        met: [3.0, 3.5, 6.0], active: 1,    hyper: 1,   cardio: 1, flex: 0, week: 3, min: 60,  travel: 30, note: '근육을 늘리는 데 가장 유리' },
+    pt:       { icon: '🧑‍🏫', name: 'PT',          met: [3.0, 3.5, 6.0], active: 1,    hyper: 1,   cardio: 1, flex: 0, week: 2, min: 50,  travel: 30, note: '자세를 배우고 꾸준히 나가기 좋음. 비용이 큼' },
+    crossfit: { icon: '🔥', name: '크로스핏',    met: [5.0, 7.0, 7.5], active: 0.6,  hyper: 0.7, cardio: 2, flex: 1, week: 3, min: 60,  travel: 30, note: '근력과 체력을 함께. 초보자는 부상 주의' },
+    swim:     { icon: '🏊', name: '수영',        met: [4.6, 5.8, 8.0], active: 0.7,  hyper: 0,   cardio: 2, flex: 1, week: 3, min: 50,  travel: 40, note: '관절 부담이 적은 전신 유산소' },
+    run:      { icon: '🏃', name: '러닝',        met: [7.5, 8.5, 9.3], active: 1,    hyper: 0,   cardio: 2, flex: 0, week: 3, min: 30,  travel: 10, note: '돈과 시간 대비 감량 효율이 높음. 무릎·날씨 영향' },
+    cycle:    { icon: '🚴', name: '사이클(야외)', met: [4.0, 6.8, 8.0], active: 0.9,  hyper: 0,   cardio: 2, flex: 0, week: 2, min: 60,  travel: 15, note: '자전거 구입비가 큼. 날씨 영향' },
+    bike:     { icon: '🚲', name: '실내 자전거', met: [4.0, 5.8, 6.8], active: 1,    hyper: 0,   cardio: 2, flex: 0, week: 3, min: 40,  travel: 0,  note: '이동 시간 없이 집에서 가능' },
+    hike:     { icon: '⛰️', name: '등산',        met: [3.8, 5.3, 6.0], active: 0.85, hyper: 0,   cardio: 2, flex: 0, week: 1, min: 180, travel: 90, note: '한 번에 오래. 이동 시간이 김' },
+    walk:     { icon: '🚶', name: '걷기',        met: [3.5, 3.8, 4.8], active: 1,    hyper: 0,   cardio: 1, flex: 0, week: 5, min: 40,  travel: 0,  note: '거의 무료이고 시작하기 가장 쉬움' },
+    pilates:  { icon: '🤸', name: '필라테스',    met: [1.8, 2.8, 3.5], active: 1,    hyper: 0,   cardio: 0, flex: 2, week: 2, min: 50,  travel: 30, note: '자세와 유연성 목적. 감량 효과는 작음' },
+    yoga:     { icon: '🧘', name: '요가',        met: [2.3, 2.3, 4.0], active: 1,    hyper: 0,   cardio: 0, flex: 2, week: 2, min: 60,  travel: 30, note: '유연성과 이완 목적. 감량 효과는 작음' },
+    stretch:  { icon: '🙆', name: '스트레칭',    met: [2.3, 2.3, 2.3], active: 1,    hyper: 0,   cardio: 0, flex: 2, week: 5, min: 15,  travel: 0,  note: '체형보다 유연성을 위한 보조 운동' },
+    badminton:{ icon: '🏸', name: '배드민턴',    met: [4.5, 5.5, 7.0], active: 0.7,  hyper: 0,   cardio: 2, flex: 1, week: 2, min: 90,  travel: 30, note: '함께 하는 재미. 급격한 방향 전환 주의' },
+    tennis:   { icon: '🎾', name: '테니스',      met: [4.5, 6.0, 8.0], active: 0.7,  hyper: 0,   cardio: 2, flex: 1, week: 2, min: 60,  travel: 30, note: '레슨비와 코트비가 듦' },
+    etc:      { icon: '✨', name: '기타 운동',   met: [3.0, 5.0, 7.0], active: 1,    hyper: 0,   cardio: 1, flex: 0, week: 2, min: 60,  travel: 0,  note: '강도와 비용을 직접 입력' },
   },
   // 원. initial 초기비, monthly 월정액, per 회당
   prices: {
@@ -32,6 +32,6 @@ const DATA = {
     etc: { initial: 0, monthly: 50000, per: 0 },
   },
   diets: [
-    { name: '평소대로', kcal: 0 }, { name: '가볍게', kcal: 200 }, { name: '보통', kcal: 350 }, { name: '적극적', kcal: 500 },
+    { name: '먹던 대로', icon: '🍚', kcal: 0 }, { name: '조금 덜 먹기', icon: '🥗', kcal: 200 }, { name: '식단 관리', icon: '🍱', kcal: 350 },
   ],
 };
