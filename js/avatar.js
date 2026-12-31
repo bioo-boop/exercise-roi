@@ -270,7 +270,7 @@ void main(){
     gl.disable(gl.BLEND); gl.colorMask(true, true, true, true); gl.clearColor(0, 0, 0, 0);
     const screen = () => { gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, W, H); };
     screen(); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
-    if (ghost) { const g = load(coef(ghost)); gl.useProgram(prog); gl.uniform4f(U(prog, 'flatC'), .95, .36, .20, .55); pass(prog, VP, g, theta, male, 2, true); }
+    if (ghost) { const g = load(coef(ghost)); gl.useProgram(prog); gl.uniform4f(U(prog, 'flatC'), .12, .42, .88, .55); pass(prog, VP, g, theta, male, 2, true); }
     const fit = load(k); mark(o.mark);
     gl.bindFramebuffer(gl.FRAMEBUFFER, tex.shadow[1]); gl.viewport(0, 0, SH, SH); gl.clear(gl.DEPTH_BUFFER_BIT); pass(dprog, LP, fit, theta, male, 5);
     gl.bindFramebuffer(gl.FRAMEBUFFER, tex.depth[1]); gl.viewport(0, 0, W, H); gl.clear(gl.DEPTH_BUFFER_BIT); pass(dprog, VP, fit, theta, male, 5);
