@@ -25,11 +25,20 @@ const Stick = (() => {
   }
   function racket(at, ang, r) { const m = [at[0] + 8 * cos(ang), at[1] + 8 * sin(ang)], c = [at[0] + (8 + r) * cos(ang), at[1] + (8 + r) * sin(ang)]; line([at, m], 2.5); g.save(); g.translate(...c); g.rotate(ang); g.strokeStyle = INK; g.lineWidth = 2; g.beginPath(); g.ellipse(0, 0, r, r * .75, 0, 0, PI * 2); g.stroke(); g.restore(); }
 
+  // 맨몸운동은 네 동작을 번갈아 한다. s: 그 동작을 시작한 뒤 흐른 시간
+  const BURPEE = [[0, [50, 91], [50, 57], [51, 35], [55, 56]], [.18, [46, 91], [38, 73], [58, 64], [64, 90]], [.32, [14, 90], [42, 76], [66, 64], [68, 91]], [.48, [14, 90], [42, 76], [66, 64], [68, 91]], [.62, [46, 91], [38, 73], [58, 64], [64, 90]], [.76, [50, 80], [50, 46], [50, 26], [57, 4]], [.9, [50, 91], [50, 57], [51, 35], [55, 56]], [1, [50, 91], [50, 57], [51, 35], [55, 56]]];
+  const HOME = {
+    스쿼트(s) { const u = ease(s * 2 * PI / 1.3), hip = [48 - 13 * u, 57 + 16 * u], sh = [49 + 1 * u, 35 + 18 * u]; ground(93); limb(hip, [47, 91], 17.5, 1); line([hip, sh], 5); dot(sh[0] + 3 * u, sh[1] - 12, 7.5); limb(sh, [sh[0] + 7 + 15 * u, sh[1] + 20 - 19 * u], 11.5, -1); },
+    런지(s) { const u = ease(s * 2 * PI / 1.3), hip = [46, 60 + 12 * u], sh = [47, 38 + 12 * u]; ground(93); limb(hip, [26, 90], 18.6, 1, 4, '#6d736f'); limb(hip, [66, 91], 18.6, 1); line([hip, sh], 5); dot(48, sh[1] - 12, 7.5); limb(sh, [hip[0] + 4, hip[1] - 2], 13, -1); },
+    버피(s) { const c = s / 2.2 % 1, i = max(0, BURPEE.findIndex(k => k[0] > c) - 1), A = BURPEE[i], B = BURPEE[i + 1], u = ease((c - A[0]) / (B[0] - A[0]) * PI), [foot, hip, sh, hand] = [1, 2, 3, 4].map(k => [0, 1].map(j => A[k][j] + (B[k][j] - A[k][j]) * u)), d = hypot(sh[0] - hip[0], sh[1] - hip[1]); ground(93); limb(hip, foot, 17.6, 1); line([hip, sh], 5); limb(sh, hand, 14, -1); dot(sh[0] + (sh[0] - hip[0]) / d * 12.5, sh[1] + (sh[1] - hip[1]) / d * 12.5, 7.5); },
+    푸시업(s) { const u = ease(s * 2 * PI / 1.3), foot = [14, 89], sh = [66, 62 + 17 * u], hip = [foot[0] + .58 * (sh[0] - foot[0]), foot[1] + .58 * (sh[1] - foot[1]) - 1]; ground(93); line([foot, hip], 4); line([foot, [17, 92]], 4); line([hip, sh], 5); limb(sh, [68, 91], 15, -1); dot(sh[0] + 12, sh[1] - 5, 7.5); },
+  };
+  const HOMES = [['스쿼트', 1.3], ['런지', 1.3], ['버피', 2.2], ['푸시업', 1.3]], homeAt = s => { let t = s % 6.1; for (const [n, d] of HOMES) { if (t < d) return [n, t]; t -= d; } return ['스쿼트', 0]; };
   const MOVE = {
     gym(s) { const u = ease(s * 3.4), y = 32 - 20 * u; ground(93); limb([50, 58], [41, 91], 17.5, -1); limb([50, 58], [59, 91], 17.5, 1); line([[50, 58], [50, 37]], 5); dot(50, 25, 7.5); limb([50, 38], [33, y], 13, 1); limb([50, 38], [67, y], 13, -1); line([[10, y], [90, y]], 2.5); for (const x of [14, 20, 80, 86]) line([[x, y - (x % 2 ? 6 : 9)], [x, y + (x % 2 ? 6 : 9)]], 4, HOT); },
     pt(s) { const u = ease(s * 3.2), hip = [60 - 9 * u, 58 + 15 * u], sh = [62 + 3 * u, 37 + 15 * u]; ground(93); limb(hip, [64, 91], 17.5, 1); line([hip, sh], 5); dot(sh[0] + 2, sh[1] - 12, 7.5); limb(sh, [sh[0] + 5 + 14 * u, sh[1] + 19 - 18 * u], 11, -1); const c = SOFT; limb([20, 58], [15, 91], 17, 1, 4, c); limb([20, 58], [25, 91], 17, 1, 4, c); line([[20, 58], [20, 36]], 5, c); dot(21, 24, 7.5, c); limb([20, 38], [36, 40 - 6 * u], 10, -1, 4, c); limb([20, 38], [27, 54], 9, -1, 4, c); },
     crossfit(s) { const u = ease(s * 3.6), hip = [44 - 6 * (1 - u), 60 + 3 * (1 - u)], sh = [46 + 12 * (1 - u), 38 + 6 * (1 - u)], a = 2.15 - 2.25 * u, h = [sh[0] + 21 * cos(a), sh[1] + 21 * sin(a)]; ground(93); limb(hip, [40, 91], 17.5, 1); limb(hip, [48, 91], 17.5, 1); line([hip, sh], 5); dot(sh[0] + 3 + 5 * (1 - u), sh[1] - 11, 7.5); line([sh, h], 4); const k = [h[0] + 7 * cos(a), h[1] + 7 * sin(a)]; ring(h[0] + 2 * cos(a), h[1] + 2 * sin(a), 3.5, 2.5, HOT); dot(...k, 6.5, HOT); },
-    body(s) { const u = ease(s * 3.2), foot = [14, 89], sh = [66, 62 + 17 * u], hip = [foot[0] + .58 * (sh[0] - foot[0]), foot[1] + .58 * (sh[1] - foot[1]) - 1]; ground(93); line([foot, hip], 4); line([foot, [17, 92]], 4); line([hip, sh], 5); limb(sh, [68, 91], 15, -1); dot(sh[0] + 12, sh[1] - 5, 7.5); },
+    body(s) { const [n, t] = homeAt(s); HOME[n](t); },
     swim(s) { const p = s * 4, w = sin(p) * 1.2, sh = [60, 50 + w], hip = [37, 53 + w]; for (const k of [1, 0]) { const a = -p - k * PI, c = k ? '#6d736f' : INK, f = [16, 55 + w + 5 * sin(p * 2 + k * PI)]; limb(hip, f, 11.5, -.5, 4, c); const r = 20; limb(sh, [sh[0] + r * cos(-a), sh[1] + r * sin(-a)], 11, sin(-a) > 0 ? 1 : -1, 4, c); } line([hip, sh], 5); dot(72, 47 + w, 7.5); for (const [y, o] of [[62, 0], [72, 8], [82, 3]]) { g.strokeStyle = y === 62 ? '#4f86b8' : '#93b4cf'; g.lineWidth = 2.5; g.beginPath(); for (let x = 4; x <= 96; x += 3) { const v = y + 2.4 * sin((x + o + s * 26) * .28); x === 4 ? g.moveTo(x, v) : g.lineTo(x, v); } g.stroke(); } },
     run(s) { const p = s * 8.5; ground(93, s * 80); gait(p, 17, 17, 4, 11, 5); },
     walk(s) { const p = s * 5; ground(93, s * 34); gait(p, 11, 5, 1, 19, 1); },
@@ -55,5 +64,7 @@ const Stick = (() => {
     g = canvas.getContext('2d'); g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, canvas.width, canvas.height); const k = min(canvas.width, canvas.height) / 100; g.setTransform(k, 0, 0, k, 0, 0); g.lineCap = g.lineJoin = 'round';
     (MOVE[id] || MOVE.walk)(sec);
   }
-  return { draw, ids: Object.keys(MOVE) };
+  // 여러 동작을 하는 운동이면 지금 하는 동작의 이름
+  const label = (id, sec) => id === 'body' ? homeAt(sec)[0] : '';
+  return { draw, label, ids: Object.keys(MOVE) };
 })();

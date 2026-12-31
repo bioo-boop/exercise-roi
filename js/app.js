@@ -159,7 +159,7 @@
     const doing = [...S.items.map(i => i.id), ...(penOn() ? ['pen'] : [])], born = performance.now(), part = Math.min(2400, ms / doing.length);   // 고른 운동을 번갈아 보여준다
     const stick = wk => {
       const list = doing.filter(id => id !== 'pen' || wk < pens()), sec = (performance.now() - born) / 1000, id = list[Math.floor(sec * 1000 / part) % (list.length || 1)];
-      $('buddy').hidden = !id; if (!id) return; Stick.draw($('stick'), id, sec); const n = id === 'pen' ? '마운자로' : short(id); if ($('stickName').textContent !== n) $('stickName').textContent = n;
+      $('buddy').hidden = !id; if (!id) return; Stick.draw($('stick'), id, sec); const n = id === 'pen' ? '마운자로' : Stick.label(id, sec) || short(id); if ($('stickName').textContent !== n) $('stickName').textContent = n;
     };
     const frame = t => {
       const d = t * last, i = Math.min(last - 1, d | 0), k = d - i, q = {}; for (const n of ['w', 'f', 'l']) q[n] = res[i][n] + (res[i + 1][n] - res[i][n]) * k;

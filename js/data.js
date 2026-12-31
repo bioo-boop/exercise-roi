@@ -8,7 +8,7 @@ const DATA = {
     gym:      { name: '헬스',        met: [3.0, 3.5, 6.0], active: 1,    hyper: 1, mix: { part: 1 / 3, met: [4.0, 5.5, 8.0] },   cardio: 1, flex: 0, week: 3, min: 60,  travel: 0, note: '근육을 늘리는 데 가장 유리' },
     pt:       { name: 'PT',          met: [3.0, 3.5, 6.0], active: 1,    hyper: 1, mix: { part: 1 / 4, met: [4.0, 5.5, 8.0] },   cardio: 1, flex: 0, week: 2, min: 60,  travel: 0, note: '자세를 배우고 꾸준히 나가기 좋음. 비용이 큼' },
     crossfit: { name: '크로스핏',    met: [5.0, 7.0, 7.5], active: 0.75,  hyper: 0.7, cardio: 2, flex: 1, week: 3, min: 60,  travel: 0, note: '근력과 체력을 함께. 초보자는 부상 주의' },
-    body:     { name: '맨몸운동', eg: '홈트, 푸시업, 스쿼트', met: [2.8, 3.8, 7.5], active: 0.85, hyper: 0.6, cardio: 1, flex: 0, week: 3, min: 60, travel: 0, note: '집에서 무료로. 무게를 늘리기 어려워 근육은 헬스보다 덜 붙음' },
+    body:     { name: '맨몸운동', eg: '스쿼트, 런지, 버피', met: [2.8, 3.8, 7.5], active: 0.85, hyper: 0.6, cardio: 1, flex: 0, week: 3, min: 60, travel: 0, note: '집에서 무료로. 무게를 늘리기 어려워 근육은 헬스보다 덜 붙음' },
     swim:     { name: '수영',        met: [4.6, 5.8, 8.0], active: 0.8,  hyper: 0,   cardio: 2, flex: 1, week: 3, min: 60,  travel: 0, note: '관절 부담이 적은 전신 유산소' },
     run:      { name: '러닝',        met: [7.5, 8.5, 9.3], active: 1,    hyper: 0,   cardio: 2, flex: 0, week: 3, min: 60,  travel: 0, note: '돈과 시간 대비 감량 효율이 높음. 무릎·날씨 영향' },
     cycle:    { name: '사이클(야외)', met: [4.0, 6.8, 8.0], active: 0.9,  hyper: 0,   cardio: 2, flex: 0, week: 2, min: 60,  travel: 0, note: '자전거 구입비가 큼. 날씨 영향' },
