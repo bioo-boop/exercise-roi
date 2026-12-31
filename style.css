@@ -46,5 +46,5 @@ details{margin:26px 0 30px;font-size:14px;color:#444946}details p{margin-top:10p
 @media(max-width:350px){.dial{grid-template-columns:48px 64px 32px 1fr 32px}.dial b{font-size:22px}.cards svg{width:36px;height:36px}}
 .bill strong.long,.live strong.long{font-size:clamp(24px,8.8vw,42px)}
 .eg{color:var(--sub);font-size:12px;font-weight:500;letter-spacing:-.05em}.cards .eg{display:block;padding:0 6px;font-size:11px;line-height:1.25;margin-top:2px;word-break:keep-all}.cards [aria-pressed=true] .eg{color:inherit;opacity:.7}
-.cards .wide{grid-column:1/-1;display:flex;align-items:center;justify-content:center;gap:8px;padding:9px 0}.cards .wide svg{width:32px;height:32px;margin:0}
+.cards .wide{display:flex;align-items:center;justify-content:center;gap:8px;padding:9px 0}.cards .wide svg{width:32px;height:32px;margin:0}
 .brand{position:absolute;top:0;left:24px;height:56px;display:flex;align-items:center;gap:9px;font-size:17px;font-weight:800;letter-spacing:-.04em}.brand img{display:block}

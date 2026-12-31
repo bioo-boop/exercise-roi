@@ -21,6 +21,7 @@ const DATA = {
     badminton:{ name: '배드민턴',    met: [4.5, 5.5, 7.0], active: 0.85,  hyper: 0,   cardio: 2, flex: 1, week: 2, min: 60,  travel: 0, note: '함께 하는 재미. 급격한 방향 전환 주의' },
     tennis:   { name: '테니스',      met: [4.5, 6.0, 8.0], active: 0.85,  hyper: 0,   cardio: 2, flex: 1, week: 2, min: 60,  travel: 0, note: '레슨비와 코트비가 듦' },
     dance:    { name: '유산소 댄스', eg: '에어로빅, 줌바, 셔플댄스', met: [4.8, 6.5, 7.3], active: 0.9, hyper: 0, cardio: 2, flex: 1, week: 3, min: 60, travel: 0, note: '음악에 맞춰 뛰는 유산소. 재미있어서 이어가기 좋음' },
+    ballet:   { name: '발레', met: [5.0, 5.0, 6.3], active: 0.75, hyper: 0, cardio: 1, flex: 2, week: 2, min: 60, travel: 0, note: '자세와 유연성, 종아리와 엉덩이 힘. 설명 듣고 쉬는 시간이 있어 감량은 보통' },
     etc:      { name: '기타 운동',   met: [3.0, 5.0, 7.0], active: 1,    hyper: 0,   cardio: 1, flex: 0, week: 2, min: 60,  travel: 0,  note: '강도와 비용을 직접 입력' },
   },
   // 근육이 붙는 부위(0~1). 어떤 근육을 주로 쓰는지에 따른 상대값이고 크기는 가정이다(C)
@@ -30,7 +31,7 @@ const DATA = {
     crossfit: { thigh: 1, glute: .9, shoulder: .9, back: .7, arm: .5 }, body: { chest: .8, thigh: .8, glute: .7, core: .5, arm: .5, shoulder: .4 }, swim: { back: 1, shoulder: .9, arm: .6, chest: .4 },
     run: { calf: .8, thigh: .6, glute: .5 }, cycle: { thigh: 1, glute: .7, calf: .5 }, bike: { thigh: 1, glute: .6, calf: .4 },
     hike: { glute: .9, thigh: .8, calf: .8 }, walk: { calf: .4, glute: .3 }, pilates: { core: .8, glute: .5 }, yoga: { core: .5, shoulder: .4 }, stretch: {},
-    badminton: { calf: .7, thigh: .6, shoulder: .5, arm: .4 }, tennis: { shoulder: .7, arm: .6, thigh: .6, calf: .5 }, dance: { calf: .7, thigh: .7, glute: .6, core: .3 }, etc: {},
+    badminton: { calf: .7, thigh: .6, shoulder: .5, arm: .4 }, tennis: { shoulder: .7, arm: .6, thigh: .6, calf: .5 }, dance: { calf: .7, thigh: .7, glute: .6, core: .3 }, ballet: { calf: .8, glute: .6, thigh: .5, core: .5 }, etc: {},
   },
   // 원. initial 초기비, monthly 월정액, per 회당. 헬스~테니스 7개는 2026-12-31에 업체 게시 가격으로 확인(docs/설계.md 3-3).
   // 헬스·크로스핏·필라테스·요가는 3개월 등록을 한 달로 나눈 값. monthly는 기본 주 횟수(week) 기준이고,
@@ -45,6 +46,7 @@ const DATA = {
     yoga: { initial: 0, monthly: 140000, per: 0, by: .3 },      stretch: { initial: 20000, monthly: 0, per: 0 },
     badminton: { initial: 150000, monthly: 40000, per: 0 }, tennis: { initial: 200000, monthly: 240000, per: 0, by: .8 },
     dance: { initial: 50000, monthly: 100000, per: 0, by: .5 },
+    ballet: { initial: 80000, monthly: 160000, per: 0, by: .6 },
     etc: { initial: 0, monthly: 50000, per: 0 },
   },
   diets: [
