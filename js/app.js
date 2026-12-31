@@ -184,6 +184,8 @@
     const d = day(S.term), a = R.mid[0], q = R.mid[d], A = shape(a), Z = shape(q), c = Engine.cost(S.items, ATT, S.term), t = termName(S.term);
     A0 = A; Z0 = Z; $('endTitle').textContent = `${t} 뒤`; $('afterCap').textContent = t + ' 뒤'; $('endLine').textContent = endLine(q.f - a.f, q.l - a.l, q.w - a.w);
     $('score').innerHTML = [['체지방', sg(q.f - a.f)], ['근육 등', sg(q.l - a.l)], ['허리', sg(Z.waist - A.waist, 'cm')], ['몸무게', sg(q.w - a.w)]].map(([n, v]) => `<div>${n}<b>${v}</b></div>`).join('');
+    // 비만인데 운동만 골랐다면 식단까지 했을 때를 같은 계산으로 알려준다
+    if (Engine.bmi(S.w, S.h) >= 30 && S.items.length && !S.diet && !penOn()) { const x = Engine.simulate(person(), S.items, DATA.diets[2].kcal, ATT, 'mid', d)[d]; $('endLine').innerHTML = `운동만으로는 체중이 생각보다 적게 줄어요. <b>식단 관리까지 하면 체지방 ${sg(x.f - a.f)}, 몸무게 ${sg(x.w - a.w)}</b>예요.`; }
     const pay = c.total + penSpent(), split = [S.items.length && penOn() && `운동 ${won(c.total)}, 마운자로 ${won(penSpent())}`, S.items.length && `운동 한 번에 <b>${won(c.total / c.visits)}</b>`, S.items.length && `운동 시간 <b>${Math.round(c.hours).toLocaleString('ko')}시간</b>`, !S.items.length && penOn() && `펜 하나에 <b>${won(penSpent() / pens())}</b>`].filter(Boolean);
     $('bill').innerHTML = `<p>${t} 동안 쓴 돈</p><strong>${comma(pay)}</strong><p>${split.join(' · ')}</p>`;
     let note = ''; if (penOn()) { const b = plain('mid')[d], end = R.mid[Math.min(d, pens() * 7)]; note = Math.abs(b.w - a.w) < .3 ? '주사가 없었다면 몸무게는 그대로예요.' : `주사가 없었다면 몸무게 변화는 ${sg(b.w - a.w)}예요.`; if (q.w - end.w > .3) note += ` 주사를 끊은 뒤 ${(q.w - end.w).toFixed(1)}kg이 다시 쪘어요.`; }

@@ -45,14 +45,31 @@ const Avatar = (() => {
     }
     for (let i = 0; i < out.length; i += 3) { const l = 1 / (hypot(out[i], out[i + 1], out[i + 2]) || 1); out[i] *= l; out[i + 1] *= l; out[i + 2] *= l; }
   }
+  const ARM = []; for (let i = 0; i < N; i++) { const y = REST[i * 3 + 1], e = 1.6 + .9 * ss(2.6, 1.2, y), a = y > -2 ? ss(e, e + .8, abs(REST[i * 3])) : 0; if (a > 0) ARM.push([i * 3, a]); }
+  const WIDE = Float32Array.from({ length: N }, (_, i) => ss(6.1, 4.9, REST[i * 3 + 1]) * ss(-7.4, -5.5, REST[i * 3 + 1]));   // 굵기 보정은 머리와 발에는 걸지 않는다
   function morph(sex, m, w, vol, P, Nn, s = 1, c = 0) {      // s: 형태 데이터 범위를 벗어난 몸의 굵기 보정
     const M = model(sex); P.set(M.base);
     const mm = clamp(m, -1, 1.25), tri = v => [max(0, -v), 1 - abs(v), max(0, v)], a = tri(mm), b = tri(w);
     for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) { const k = a[i] * b[j], T = M.t['' + i + j]; if (!T || abs(k) < 1e-4) continue; for (let q = 0; q < P.length; q++) P[q] += k * T[q]; }
-    if (vol && (vol.up || vol.belly || vol.low)) { normals(P, Nn); for (let i = 0; i < N; i++) { const d = vol.up * PUSH.up[i] + vol.belly * PUSH.belly[i] + vol.low * PUSH.low[i]; if (d) for (let k = 0; k < 3; k++) P[i * 3 + k] += d * Nn[i * 3 + k]; } }
+    const up = vol ? vol.up : 0, low = vol ? vol.low : 0, belly = (vol ? vol.belly : 0) + max(0, c - .55) * 2.2;   // 비만일수록 배가 앞으로 나온다
+    if (up || belly || low) { normals(P, Nn); for (let i = 0; i < N; i++) { const d = up * PUSH.up[i] + belly * PUSH.belly[i] + low * PUSH.low[i]; if (d) for (let k = 0; k < 3; k++) P[i * 3 + k] += d * Nn[i * 3 + k]; } }
+    const open = max(0, c - .55) * .34; if (open) for (const [q, a] of ARM) P[q] += Math.sign(REST[q]) * open * a * max(0, 4.9 - P[q + 1]);   // 옆구리에 손이 묻히지 않게 팔을 벌린다
     if (c) for (const [q, x, y, z] of FACE) { P[q] += c * x; P[q + 1] += c * y; P[q + 2] += c * z; }
-    if (s !== 1) for (let q = 0; q < P.length; q += 3) { P[q] *= s; P[q + 2] = (P[q + 2] - .3) * s + .3; }
+    if (s !== 1) for (let q = 0; q < P.length; q += 3) { const g = 1 + (s - 1) * WIDE[q / 3]; P[q] *= g; P[q + 2] = (P[q + 2] - .3) * g + .3; }
     return P;
+  }
+  // 옷은 가까운 살을 따라 움직인다. 옷의 변형 데이터를 그대로 쓰면 살이 찔수록 몸과 어긋나 뚫리고 벌어진다
+  const CLOTH = [...new Set(IDX.subarray(RG.cloth[0], RG.cloth[0] + RG.cloth[1]))], K = 6;
+  let bind = null;
+  function dress(sex, P, Nn) {
+    if (!bind) {
+      const skin = [...new Set(IDX.subarray(RG.body[0], RG.body[0] + RG.body[1]))].filter(i => REST[i * 3 + 1] > -4.5 && REST[i * 3 + 1] < 6.2 && abs(REST[i * 3]) < 2.8);
+      bind = CLOTH.map(c => { const x = REST[c * 3], y = REST[c * 3 + 1], z = REST[c * 3 + 2], b = []; for (const i of skin) { if (REST[i * 3] * x < -.02) continue; const d = (REST[i * 3] - x) ** 2 + (REST[i * 3 + 1] - y) ** 2 + (REST[i * 3 + 2] - z) ** 2; if (b.length < K || d < b[K - 1][0]) { b.push([d, i * 3]); b.sort((p, q) => p[0] - q[0]); if (b.length > K) b.pop(); } } let s = 0; for (const q of b) s += q[0] = 1 / (q[0] + .004); for (const q of b) q[0] /= s; return b; });
+    }
+    const B = model(sex).base; normals(P, Nn);
+    CLOTH.forEach((c, j) => { const b = bind[j], o = c * 3, d = [0, 0, 0], a = [0, 0, 0], n = [0, 0, 0]; for (const [w, i] of b) for (let k = 0; k < 3; k++) { d[k] += w * (P[i + k] - B[i + k]); a[k] += w * P[i + k]; n[k] += w * Nn[i + k]; }
+      for (let k = 0; k < 3; k++) P[o + k] = B[o + k] + d[k];
+      const gap = (P[o] - a[0]) * n[0] + (P[o + 1] - a[1]) * n[1] + (P[o + 2] - a[2]) * n[2]; if (gap < .02) for (let k = 0; k < 3; k++) P[o + k] += (.02 - gap) * n[k]; });
   }
   const nBody = RG.body[0] + RG.body[1];
   function measure(P) {                          // 키를 1로 봤을 때의 부피
@@ -62,13 +79,13 @@ const Avatar = (() => {
   }
   const tmpP = new Float32Array(N * 3), tmpN = new Float32Array(N * 3), FFMI = { M: 19, F: 15.5 };
   // 살이 찌면 제지방도 함께 늘어나므로 그만큼은 근육으로 보지 않고, 지방이 많을수록 근육 윤곽을 흐리게 한다
-  const muscle = o => { const h2 = (o.h / 100) ** 2, d = o.f / h2 - (o.sex === 'M' ? 4.5 : 6.5); return (o.l / h2 - FFMI[o.sex] - .35 * max(0, d)) / 5.5 - clamp(d / 8.5, -.25, .85); };
+  const muscle = o => { const h2 = (o.h / 100) ** 2, d = o.f / h2 - (o.sex === 'M' ? 4.5 : 6.5); return (o.l / h2 - FFMI[o.sex] - .35 * max(0, d)) / 5.5 - clamp(d / 8.5, -.25, 1.35); };
   // 부피가 맞는 체중 계수를 할선법으로 찾는다
   function solve(o) {
     const H = o.h / 100, want = (o.f / 900 + o.l / 1100) / H ** 3, m = muscle(o), c = puff(o), at = w => measure(morph(o.sex, m, w, o.vol, tmpP, tmpN, 1, c)).v - want;
     let w0 = 0, f0 = at(0), w1 = f0 < 0 ? .6 : -.6, f1 = at(w1);
-    for (let k = 0; k < 6 && abs(f1) > want * .0015; k++) { const w2 = clamp(w1 - f1 * (w1 - w0) / (f1 - f0 || 1e-9), -1.7, 3.2); w0 = w1; f0 = f1; w1 = w2; f1 = at(w1); }
-    const s = abs(f1) > want * .002 ? sqrt(want / (f1 + want)) : 1, v = s === 1 ? f1 : measure(morph(o.sex, m, w1, o.vol, tmpP, tmpN, s, c)).v - want;
+    for (let k = 0; k < 6 && abs(f1) > want * .0015; k++) { const w2 = clamp(w1 - f1 * (w1 - w0) / (f1 - f0 || 1e-9), -1.7, 2.1); w0 = w1; f0 = f1; w1 = w2; f1 = at(w1); }
+    let s = 1, v = f1; for (let k = 0; k < 4 && abs(v) > want * .002; k++) { s *= sqrt(want / (v + want)); v = measure(morph(o.sex, m, w1, o.vol, tmpP, tmpN, s, c)).v - want; }
     return { sex: o.sex, m, w: w1, s, c, vol: o.vol, err: v / want };
   }
   const shapes = new WeakMap(), coef = B => { let c = B.k || shapes.get(B); if (!c) shapes.set(B, c = solve(B.o)); return c; };
@@ -78,12 +95,20 @@ const Avatar = (() => {
   // ---- 셰이더 ----
   const COMMON = `#version 300 es
 precision highp float; precision highp int;`;
+  const CLOTHFN = `// 옷 경계까지의 거리(+면 옷 안)
+float cloth(vec3 r){ float x=abs(r.x);
+  float shorts=min(.98+.05*x*x-r.y, r.y-(male>.5?-2.75:-2.35)-.2*(1.-x)); if(x>2.6) shorts=-1.;
+  if(male>.5) return shorts;
+  float base=mix(4.75,4.2,smoothstep(0.,.5,r.z)), up=r.y-base, inner=up>0.? x-min(.84,.1+sqrt(up/1.45)) : length(vec2(up,max(0.,x-.1))); float arm=1.62-.30*smoothstep(3.6,5.0,r.y)-x;
+  return max(shorts,min(min(inner,r.y-2.72),arm)); }
+`;
   const VS = COMMON + `
 layout(location=0) in vec3 p; layout(location=1) in vec3 n; layout(location=2) in vec3 r;
 uniform mat4 VP, LP; uniform vec4 fit; uniform vec2 rot; uniform float male; uniform int kind, shells; uniform vec3 tail;
 out vec3 R, W, Nw; out vec4 L; out float sh;
-void main(){
+${CLOTHFN}void main(){
   R=r; vec3 q=p, m=n; sh=0.; if(kind==5) q+=tail;
+  if(kind==0&&r.y>-3.&&r.y<4.9) q-=m*.09*smoothstep(.06,.30,cloth(r));   // 옷 속의 살은 살짝 안으로 넣어 뚫고 나오지 않게 한다
   if(kind==1){ float loose=male>.5&&r.y<1.2?mix(.03,.13,smoothstep(.6,-2.7,r.y)):.035; q+=m*loose; }
   if(kind==4){ sh=float(gl_InstanceID)/float(shells-1); float back=smoothstep(.9,-.4,r.z), top=smoothstep(7.6,8.35,r.y);
     float len=male>.5?mix(.05,.24,top):mix(.05,.11,top); vec3 comb=male>.5?vec3(.25*top*sign(r.x+.28)*smoothstep(0.,.25,abs(r.x+.28)),-.35*(1.-top),.30*top):vec3(0.,-.1,-.45);
@@ -97,13 +122,7 @@ float sq(float x){return x*x;}
 float h3(vec3 p){p=fract(p*.3183099+.1);p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}
 float noise(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);
  return mix(mix(mix(h3(i),h3(i+vec3(1,0,0)),f.x),mix(h3(i+vec3(0,1,0)),h3(i+vec3(1,1,0)),f.x),f.y),mix(mix(h3(i+vec3(0,0,1)),h3(i+vec3(1,0,1)),f.x),mix(h3(i+vec3(0,1,1)),h3(i+vec3(1,1,1)),f.x),f.y),f.z);}
-// 옷 경계까지의 거리(+면 옷 안)
-float cloth(vec3 r){ float x=abs(r.x);
-  float shorts=min(.98+.05*x*x-r.y, r.y-(male>.5?-2.75:-2.35)-.2*(1.-x)); if(x>2.6) shorts=-1.;
-  if(male>.5) return shorts;
-  float base=mix(4.75,4.2,smoothstep(0.,.5,r.z)), up=r.y-base, inner=up>0.? x-min(.84,.1+sqrt(up/1.45)) : length(vec2(up,max(0.,x-.1))); float arm=1.62-.30*smoothstep(3.6,5.0,r.y)-x;
-  return max(shorts,min(min(inner,r.y-2.72),arm)); }
-// 옷에 가려 그리지 않아도 되는 살
+${CLOTHFN}// 옷에 가려 그리지 않아도 되는 살
 bool under(vec3 r){ return cloth(r)>(r.y>1.6?.5:.12)&&r.y<4.9; }
 float scalp(vec3 r){ float x=abs(r.x); if(r.y<6.) return -1.;
   float line=male>.5? 7.93-.36*smoothstep(.38,.70,x) : 7.96-.50*smoothstep(.12,.72,x);
@@ -205,7 +224,7 @@ void main(){
   const P = new Float32Array(N * 3), Nn = new Float32Array(N * 3); let loaded = null;
   function load(k) {
     const key = [k.sex, k.m.toFixed(4), k.w.toFixed(4), k.s.toFixed(4), k.c.toFixed(4), k.vol ? [k.vol.up, k.vol.belly, k.vol.low] : ''].join(); if (loaded && loaded.key === key) return loaded.fit;
-    morph(k.sex, k.m, k.w, k.vol, P, Nn, k.s, k.c); normals(P, Nn); const m = measure(P);
+    morph(k.sex, k.m, k.w, k.vol, P, Nn, k.s, k.c); dress(k.sex, P, Nn); normals(P, Nn); const m = measure(P);
     gl.bindBuffer(gl.ARRAY_BUFFER, buf.p); gl.bufferSubData(gl.ARRAY_BUFFER, 0, P); gl.bindBuffer(gl.ARRAY_BUFFER, buf.n); gl.bufferSubData(gl.ARRAY_BUFFER, 0, Nn);
     const q = ANCHOR * 3; loaded = { key, tail: [0, P[q + 1] - REST[q + 1], P[q + 2] - REST[q + 2]], fit: [m.lo, 1 / m.h, .35, 0] }; return loaded.fit;
   }

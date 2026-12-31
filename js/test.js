@@ -16,6 +16,10 @@
   near('수영 6회/2회 효과 비(3 미만)', s6 / s2, 2.9, .09);
   near('러닝3 1년 비용', Engine.cost([it('run', { min: 30 })], .8, 12).total, 262000, 1);
   const thin = { sex: 'F', age: 25, h: 165, w: 51.5, bf: 20 }; near('저체중 하한 BMI', Engine.bmi(Engine.simulate(thin, [it('run', { min: 30 })], 500, 1)[730].w, 165), 18.5, .15);
+  // 비만인: MET-2(BMI 25~40, 감독 운동 10개월, 회당 400·600kcal 주 5회, 대조군 차감 -4.4/-5.7kg), 식단+운동 6개월 5~8% 감량
+  const ob = P('M', 25, 172, 91), wk = k => it('bike', { week: k / (4.8 * 91) });
+  near('비만 유산소 2000kcal 10개월 체중', diff(ob, [wk(1740)], 0, 304, 1).w, -4.4, .6); near('비만 유산소 3000kcal 10개월 체중', diff(ob, [wk(2610)], 0, 304, 1).w, -5.7, .6);
+  for (const w of [80, 95, 110]) { const p = P('F', 40, 161, w), q = diff(p, [it('walk', { week: 3 })], 350, 182, 1); near(`비만 여성 ${w}kg 식단+걷기 6개월 %`, q.w / w * 100, -6.5, 1.8); }
   // 마운자로: 임상 결과(위약 대비)와 대조
   const big = P('M', 45, 174, 105), pen = (mg, pens, d) => { const a = Engine.simulate(big, [], 0, 1, 'mid', d), b = Engine.medicate(a, big, mg, pens); return (b[d].w / a[d].w - 1) * 100; };
   near('마운자로 5mg 72주 %', pen(5, 72, 504), -11.9, .5); near('마운자로 10mg 72주 %', pen(10, 72, 504), -16.4, .6); near('마운자로 15mg 72주 %', pen(15, 72, 504), -17.8, .7);
@@ -23,7 +27,7 @@
   near('5mg 펜 12개 비용', Engine.penCost(5, 12), 297000 + 391000 * 2, 1);
   { const m = P('M', 30, 173, 72.5), r = Engine.medicate(Engine.simulate(m, [], 350, 1), m, 15, 104); near('마운자로 하한 BMI 20 이상', Math.min(...r.map(q => Engine.bmi(q.w, 173))), 20, .05); }
   // 그려지는 몸의 부피가 체중과 맞는지
-  let wm = 0; for (const [sex, h, w, bf] of [['M', 174, 56, 11], ['M', 174, 80, 27], ['M', 174, 115, 38], ['F', 162, 46, 21], ['F', 162, 62, 34], ['F', 162, 90, 44]]) for (const v of [0, 1, -1]) wm = Math.max(wm, Math.abs(Avatar.solve({ sex, h, f: w * bf / 100, l: w * (1 - bf / 100), vol: { up: v, belly: -v, low: v } }).err));
+  let wm = 0; for (const [sex, h, w, bf] of [['M', 174, 56, 11], ['M', 174, 80, 27], ['M', 174, 115, 38], ['F', 162, 46, 21], ['F', 162, 62, 34], ['F', 162, 90, 44], ['F', 161, 125, 49], ['M', 173, 135, 38]]) for (const v of [0, 1, -1]) wm = Math.max(wm, Math.abs(Avatar.solve({ sex, h, f: w * bf / 100, l: w * (1 - bf / 100), vol: { up: v, belly: -v, low: v } }).err));
   near('그린 몸의 부피 최대 오차 %', wm * 100, 0, 1);
   // 부피가 체중과 맞는지
   let worst = 0, at = '';

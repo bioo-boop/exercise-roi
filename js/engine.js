@@ -20,7 +20,8 @@ const Engine = (() => {
     const b = bmi(w, h);
     return clamp(sex === 'M' ? 51.98 - 733.89 / b + 0.058 * age : 64.92 - 731.24 / b, sex === 'M' ? 5 : 12, 55);
   };
-  const saturate = k => (k <= 1000 ? k : 1000 * (k / 1000) ** 0.585);
+  const saturate = (k, w) => { const t = 12.5 * w; return k <= t ? k : t * (k / t) ** 0.585; };   // 둔화가 시작되는 운동량은 체중에 비례(80kg에서 주 1000kcal)
+  const dietScale = b => clamp(1 + (b - 27) / 13, 1, 2);   // 체격이 클수록 줄이는 양도 크다. 비만 지침의 하루 500~750kcal에 맞춤
   const freqEffect = s => (1 - Math.exp(-Math.min(s, 5) / 1.5)) / (1 - Math.exp(-3.5 / 1.5));
   const met = (e, v) => { const i = Math.min(1, Math.floor(v)); return e.met[i] + (e.met[i + 1] - e.met[i]) * (v - i); };   // 강도 0 낮음, 1 보통, 2 높음. 사이 값은 잇는다
   const ageFactor = a => clamp(1 - 0.5 * (a - 40) / 25, 0.5, 1);
@@ -34,7 +35,7 @@ const Engine = (() => {
     const rmr = 10 * w + 6.25 * h - 5 * age + (sex === 'M' ? 5 : -161);
     const act = ((1 - TEF) * PAL - 1) * rmr / w, ei0 = PAL * rmr;
     const K = ei0 - (GF * F + GL * L + act * w) - TEF * ei0;
-    const mMax = 0.062 * L * ageFactor(age) * sc.mus;
+    const mMax = 0.062 * Math.min(L, (sex === 'M' ? 20 : 16.5) * (h / 100) ** 2) * ageFactor(age) * sc.mus;
     const floor = Math.min(ei0, Math.max(sex === 'M' ? 1500 : 1200, rmr));
     const wMin = 18.5 * (h / 100) ** 2;
     let stim = 0, perKg = 0;
@@ -47,8 +48,8 @@ const Engine = (() => {
     const out = [{ w, f: F, l: L, m: 0 }];
     for (let d = 1; d <= days; d++) {
       const W = F + L;
-      const burn = saturate(perKg * W) * (1 - sc.comp) / 7;
-      const cut = W > wMin ? dietKcal * sc.diet * (0.5 + 0.5 * Math.exp(-d / 182)) : 0;
+      const burn = saturate(perKg * W, W) * (1 - sc.comp) / 7;
+      const cut = W > wMin ? dietKcal * dietScale(bmi(W, h)) * sc.diet * (0.5 + 0.5 * Math.exp(-d / 182)) : 0;
       const ei = Math.max(floor, ei0 - cut), dei = ei - ei0;
       AT += (B_AT * dei - AT) / T_AT;
       const dM = (mMax * fq * Math.max(0, 1 + dei / 500) - M) / 140;
