@@ -20,6 +20,15 @@ const DATA = {
     tennis:   { name: '테니스',      met: [4.5, 6.0, 8.0], active: 0.7,  hyper: 0,   cardio: 2, flex: 1, week: 2, min: 60,  travel: 0, note: '레슨비와 코트비가 듦' },
     etc:      { name: '기타 운동',   met: [3.0, 5.0, 7.0], active: 1,    hyper: 0,   cardio: 1, flex: 0, week: 2, min: 60,  travel: 0,  note: '강도와 비용을 직접 입력' },
   },
+  // 근육이 붙는 부위(0~1). 어떤 근육을 주로 쓰는지에 따른 상대값이고 크기는 가정이다(C)
+  parts: { shoulder: '어깨', back: '등', chest: '가슴', arm: '팔', glute: '엉덩이', thigh: '허벅지', calf: '종아리', core: '배' },
+  grow: {
+    gym: { shoulder: .9, chest: .9, back: .8, arm: .8, thigh: .8, glute: .7 }, pt: { shoulder: .8, back: .9, glute: .9, thigh: .8, chest: .7, arm: .7 },
+    crossfit: { thigh: 1, glute: .9, shoulder: .9, back: .7, arm: .5 }, swim: { back: 1, shoulder: .9, arm: .6, chest: .4 },
+    run: { calf: .8, thigh: .6, glute: .5 }, cycle: { thigh: 1, glute: .7, calf: .5 }, bike: { thigh: 1, glute: .6, calf: .4 },
+    hike: { glute: .9, thigh: .8, calf: .8 }, walk: { calf: .4, glute: .3 }, pilates: { core: .8, glute: .5 }, yoga: { core: .5, shoulder: .4 }, stretch: {},
+    badminton: { calf: .7, thigh: .6, shoulder: .5, arm: .4 }, tennis: { shoulder: .7, arm: .6, thigh: .6, calf: .5 }, etc: {},
+  },
   // 원. initial 초기비, monthly 월정액, per 회당
   prices: {
     gym: { initial: 0, monthly: 55000, per: 0 },        pt: { initial: 0, monthly: 0, per: 70000 },
@@ -35,9 +44,10 @@ const DATA = {
     { name: '먹던 대로', kcal: 0 }, { name: '조금 덜 먹기', kcal: 200 }, { name: '식단 관리', kcal: 350 },
   ],
   // 마운자로(터제파타이드). loss: 72주 뒤 위약 대비 추가 감량 비율(SURMOUNT-1, 치료 계획 기준: 15.0/19.5/20.9%에서 위약 3.1%를 뺌).
-  // 7.5와 12.5mg은 임상 용량 사이를 이은 값이고, 2.5mg은 적응용 시작 용량이라 첫 4주에만 쓴다. box: 펜 4개(4주) 약국 평균가(2026-11-12)
+  // life: 임상 참가자 모두가 받은 생활 관리의 몫(위약군 감량). 식단·운동으로 이미 그만큼 빠졌으면 겹쳐 더하지 않는다.
+  // 7.5와 12.5mg은 임상 용량 사이를 이은 값이고, 2.5mg은 적응용 시작 용량이라 계속 맞을 때의 값(.06)은 가정이다. box: 펜 4개(4주) 약국 평균가(2026-11-12)
   pen: {
-    asOf: '2026년 11월', minBMI: 24,
+    asOf: '2026년 11월', minBMI: 24, life: .031,
     doses: [
       { mg: 2.5, loss: .06, box: 297000 }, { mg: 5, loss: .119, box: 391000 }, { mg: 7.5, loss: .142, box: 548000 },
       { mg: 10, loss: .164, box: 545000 }, { mg: 12.5, loss: .171, box: 704000 }, { mg: 15, loss: .178, box: 703000 },

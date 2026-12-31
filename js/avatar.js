@@ -21,6 +21,18 @@ const Avatar = (() => {
     }
     return { up, belly, low };
   })();
+  // 운동으로 근육이 붙는 부위. 표면을 바깥으로 미는 양
+  const GROW = (() => {
+    const o = { shoulder: [], back: [], chest: [], arm: [], glute: [], thigh: [], calf: [], core: [] }, add = (k, i, v) => { if (abs(v) > .002) o[k].push([i, v * 1.5]); };
+    for (let i = 0; i < N; i++) {
+      const x = abs(REST[i * 3]), y = REST[i * 3 + 1], z = REST[i * 3 + 2], leg = ss(2.5, 2.2, x);
+      add('shoulder', i, .19 * G(x - 1.65, .5) * G(y - 4.85, .5)); add('arm', i, .12 * ss(1.75, 2.1, x) * ss(2.4, 3.2, y) * ss(5.1, 4.6, y));
+      add('back', i, .17 * G(y - 3.8, .9) * ss(.2, .8, x) * ss(1.8, 1.4, x) * ss(.6, 0, z)); add('chest', i, .12 * G(y - 4.25, .5) * ss(.1, .5, x) * ss(1.6, 1.2, x) * ss(.4, .9, z));
+      add('glute', i, .20 * G(y + .1, .75) * ss(.2, -.4, z) * ss(.1, .4, x) * leg); add('thigh', i, .14 * G(y + 1.7, 1.2) * leg); add('calf', i, .11 * G(y + 4.8, .9) * ss(.4, -.2, z) * leg);
+      add('core', i, -.10 * G(y - 1.7, .9) * ss(-.2, .6, z) * ss(1.7, 1.4, x));
+    }
+    return o;
+  })();
 
   // 볼살: 광대 아래 볼, 턱선, 턱 밑. 양은 BMI만으로 정한다(사용자가 조절하지 않는다)
   const FACE = (() => {
@@ -51,8 +63,9 @@ const Avatar = (() => {
     const M = model(sex); P.set(M.base);
     const mm = clamp(m, -1, 1.25), tri = v => [max(0, -v), 1 - abs(v), max(0, v)], a = tri(mm), b = tri(w);
     for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) { const k = a[i] * b[j], T = M.t['' + i + j]; if (!T || abs(k) < 1e-4) continue; for (let q = 0; q < P.length; q++) P[q] += k * T[q]; }
-    const up = vol ? vol.up : 0, low = vol ? vol.low : 0, belly = (vol ? vol.belly : 0) + max(0, c - .55) * 2.2;   // 비만일수록 배가 앞으로 나온다
+    const up = vol ? vol.up : 0, low = vol ? vol.low : 0, belly = (vol ? vol.belly : 0) + max(0, c - .55) * 2.2 - (vol && vol.trim || 0), mus = vol && vol.mus;   // 비만일수록 배가 앞으로 나온다
     if (up || belly || low) { normals(P, Nn); for (let i = 0; i < N; i++) { const d = up * PUSH.up[i] + belly * PUSH.belly[i] + low * PUSH.low[i]; if (d) for (let k = 0; k < 3; k++) P[i * 3 + k] += d * Nn[i * 3 + k]; } }
+    if (mus) { normals(P, Nn); for (const n in mus) for (const [i, a] of GROW[n]) for (let k = 0; k < 3; k++) P[i * 3 + k] += mus[n] * a * Nn[i * 3 + k]; }
     const open = max(0, c - .55) * .34; if (open) for (const [q, a] of ARM) P[q] += Math.sign(REST[q]) * open * a * max(0, 4.9 - P[q + 1]);   // 옆구리에 손이 묻히지 않게 팔을 벌린다
     if (c) for (const [q, x, y, z] of FACE) { P[q] += c * x; P[q + 1] += c * y; P[q + 2] += c * z; }
     if (s !== 1) for (let q = 0; q < P.length; q += 3) { const g = 1 + (s - 1) * WIDE[q / 3]; P[q] *= g; P[q + 2] = (P[q + 2] - .3) * g + .3; }
@@ -90,7 +103,8 @@ const Avatar = (() => {
   }
   const shapes = new WeakMap(), coef = B => { let c = B.k || shapes.get(B); if (!c) shapes.set(B, c = solve(B.o)); return c; };
   // 두 몸 사이의 중간 몸(애니메이션용: 부피 계산을 되풀이하지 않는다)
-  const between = (a, b, t) => ({ k: { sex: a.sex, m: a.m + (b.m - a.m) * t, w: a.w + (b.w - a.w) * t, s: a.s + (b.s - a.s) * t, c: a.c + (b.c - a.c) * t, vol: a.vol } });
+  const mixVol = (a, b, t) => { if (!a || !b) return a; const mus = {}, A = a.mus || {}, B = b.mus || {}; for (const n of Object.keys({ ...A, ...B })) mus[n] = (A[n] || 0) + ((B[n] || 0) - (A[n] || 0)) * t; return { ...a, trim: (a.trim || 0) + ((b.trim || 0) - (a.trim || 0)) * t, mus }; };
+  const between = (a, b, t) => ({ k: { sex: a.sex, m: a.m + (b.m - a.m) * t, w: a.w + (b.w - a.w) * t, s: a.s + (b.s - a.s) * t, c: a.c + (b.c - a.c) * t, vol: mixVol(a.vol, b.vol, t) } });
 
   // ---- 셰이더 ----
   const COMMON = `#version 300 es
@@ -103,10 +117,11 @@ float cloth(vec3 r){ float x=abs(r.x);
   return max(shorts,min(min(inner,r.y-2.72),arm)); }
 `;
   const VS = COMMON + `
-layout(location=0) in vec3 p; layout(location=1) in vec3 n; layout(location=2) in vec3 r;
+layout(location=0) in vec3 p; layout(location=1) in vec3 n; layout(location=2) in vec3 r; layout(location=3) in float mk;
 uniform mat4 VP, LP; uniform vec4 fit; uniform vec2 rot; uniform float male; uniform int kind, shells; uniform vec3 tail;
-out vec3 R, W, Nw; out vec4 L; out float sh;
+out vec3 R, W, Nw; out vec4 L; out float sh, Mk;
 ${CLOTHFN}void main(){
+  Mk=mk;
   R=r; vec3 q=p, m=n; sh=0.; if(kind==5) q+=tail;
   if(kind==0&&r.y>-3.&&r.y<4.9) q-=m*.09*smoothstep(.06,.30,cloth(r));   // 옷 속의 살은 살짝 안으로 넣어 뚫고 나오지 않게 한다
   if(kind==1){ float loose=male>.5&&r.y<1.2?mix(.03,.13,smoothstep(.6,-2.7,r.y)):.035; q+=m*loose; }
@@ -131,7 +146,7 @@ float wob(vec3 r){return .035*noise(r*vec3(22.,22.,22.))+.02*noise(r*60.)-.03;}`
   const FD = COMMON + MASK + `
 void main(){ if(kind==1&&cloth(R)<0.) discard; if(kind==0&&under(R)) discard; if(kind==4&&(scalp(R)<0.||sh>.35)) discard; }`;
   const FS = COMMON + MASK + `
-uniform sampler2D shadow, depth; uniform vec2 px; uniform vec3 eye; uniform float near, far, focal; uniform vec4 flatC; uniform vec2 eyeC; out vec4 o;
+uniform sampler2D shadow, depth; uniform vec2 px; uniform vec3 eye; uniform float near, far, focal; uniform vec4 flatC; uniform vec2 eyeC; in float Mk; out vec4 o;
 float lin(float d){return near*far/(far-d*(far-near));}
 float shade(){ vec3 q=L.xyz/L.w*.5+.5; float s=0.; float b=.0016+.0028*(1.-max(0.,dot(normalize(Nw),normalize(vec3(-.52,.62,.62))))); float a=6.283*fract(52.98*fract(dot(gl_FragCoord.xy,vec2(.0671,.00584))));
  for(int i=0;i<14;i++){ float r=sqrt((float(i)+.5)/14.)*.0085, t=float(i)*2.399+a; vec2 u=q.xy+r*vec2(cos(t),sin(t)); s+=step(q.z-b,texture(shadow,u).r);} return s/14.; }
@@ -182,6 +197,7 @@ void main(){
     float str=fract(sin(id.x*91.7+floor(id.y*.3)*3.1)*4758.5); c=hair*(.55+.75*sh)*(.75+.6*str); sss=0.; rough=.7; spec=.02; vec3 t=male>.5?vec3(.25,.35,.9):normalize(vec3(u.x*.3,-.5,-.9));
     float ao1=.45+.55*sh; vec3 hv=normalize(l+v); float th=dot(normalize(t+n*(.25*(str-.5))),hv); float an=pow(sqrt(max(0.,1.-th*th)),46.); c*=ao1; c+=vec3(.055,.045,.040)*an*(.4+str)*max(0.,dot(n,l)+.3);
   }
+  if(kind<2&&Mk>0.) c=mix(c,vec3(.62,.05,.06),(kind==0?.62:.42)*smoothstep(.12,.8,Mk));   // 많이 쓴 근육 표시
   if(HK>0.) n=bump(n,H,HK);
   float S=shade(), A=ao(), nl=dot(n,l), nv=max(.02,dot(n,v)); vec3 h=normalize(l+v);
   vec3 wrap=mix(vec3(0.),vec3(.34,.14,.09),sss); vec3 dif=max(vec3(0.),(nl+wrap)/(1.+wrap)); vec3 vis=mix(vec3(S),pow(vec3(S)+1e-3,vec3(.55,.85,1.)),sss); vis=mix(vis,vec3(1.),0.);
@@ -205,6 +221,7 @@ void main(){
     prog = link(VS, FS); dprog = link(VS, FD); buf = { p: gl.createBuffer(), n: gl.createBuffer() };
     const at = (i, b, d, u) => { gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, d, u); gl.enableVertexAttribArray(i); gl.vertexAttribPointer(i, 3, gl.FLOAT, false, 0, 0); };
     at(0, buf.p, tmpP, gl.DYNAMIC_DRAW); at(1, buf.n, tmpN, gl.DYNAMIC_DRAW); at(2, gl.createBuffer(), REST, gl.STATIC_DRAW);
+    buf.mk = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, buf.mk); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(N), gl.DYNAMIC_DRAW); gl.vertexAttribPointer(3, 1, gl.FLOAT, false, 0, 0);
     const hair = []; for (let q = RG.body[0]; q < nBody; q += 3) { const y = i => REST[IDX[q + i] * 3 + 1], z = i => REST[IDX[q + i] * 3 + 2]; if (min(y(0), y(1), y(2)) > 6.5 && (max(y(0), y(1), y(2)) > 7.5 || min(z(0), z(1), z(2)) < .8)) hair.push(IDX[q], IDX[q + 1], IDX[q + 2]); }
     const main = gl.getParameter(gl.VERTEX_ARRAY_BINDING); buf.tail = gl.createVertexArray(); gl.bindVertexArray(buf.tail); gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, TAIL.v, gl.STATIC_DRAW); for (let i = 0; i < 3; i++) { gl.enableVertexAttribArray(i); gl.vertexAttribPointer(i, 3, gl.FLOAT, false, 36, i * 12); } gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, TAIL.ix, gl.STATIC_DRAW); gl.bindVertexArray(main);
     const all = new Uint16Array(IDX.length + hair.length); all.set(IDX); all.set(hair, IDX.length); hairStart = IDX.length; hairCount = hair.length;
@@ -223,10 +240,16 @@ void main(){
 
   const P = new Float32Array(N * 3), Nn = new Float32Array(N * 3); let loaded = null;
   function load(k) {
-    const key = [k.sex, k.m.toFixed(4), k.w.toFixed(4), k.s.toFixed(4), k.c.toFixed(4), k.vol ? [k.vol.up, k.vol.belly, k.vol.low] : ''].join(); if (loaded && loaded.key === key) return loaded.fit;
+    const key = [k.sex, k.m.toFixed(4), k.w.toFixed(4), k.s.toFixed(4), k.c.toFixed(4), k.vol ? [k.vol.up, k.vol.belly, k.vol.low, (k.vol.trim || 0).toFixed(4), ...Object.entries(k.vol.mus || {}).map(([n, v]) => n + v.toFixed(3))] : ''].join(); if (loaded && loaded.key === key) return loaded.fit;
     morph(k.sex, k.m, k.w, k.vol, P, Nn, k.s, k.c); dress(k.sex, P, Nn); normals(P, Nn); const m = measure(P);
     gl.bindBuffer(gl.ARRAY_BUFFER, buf.p); gl.bufferSubData(gl.ARRAY_BUFFER, 0, P); gl.bindBuffer(gl.ARRAY_BUFFER, buf.n); gl.bufferSubData(gl.ARRAY_BUFFER, 0, Nn);
     const q = ANCHOR * 3; loaded = { key, tail: [0, P[q + 1] - REST[q + 1], P[q + 2] - REST[q + 2]], fit: [m.lo, 1 / m.h, .35, 0] }; return loaded.fit;
+  }
+  const PEAK = Object.fromEntries(Object.entries(GROW).map(([n, l]) => [n, l.reduce((m, q) => max(m, abs(q[1])), 0)])), MK = new Float32Array(N);
+  function mark(parts) {                          // parts: { 부위: 0~1 }
+    if (!parts) { gl.disableVertexAttribArray(3); gl.vertexAttrib1f(3, 0); return; }
+    MK.fill(0); for (const n in parts) for (const [i, a] of GROW[n]) MK[i] = min(1, MK[i] + parts[n] * abs(a) / PEAK[n]);
+    gl.enableVertexAttribArray(3); gl.bindBuffer(gl.ARRAY_BUFFER, buf.mk); gl.bufferSubData(gl.ARRAY_BUFFER, 0, MK);
   }
   function pass(p, VP, fit, theta, male, hairShells, flat) {
     gl.useProgram(p); gl.uniformMatrix4fv(U(p, 'VP'), false, VP); gl.uniformMatrix4fv(U(p, 'LP'), false, LP); gl.uniform4fv(U(p, 'fit'), fit); gl.uniform2f(U(p, 'rot'), cos(theta), sin(theta)); gl.uniform1f(U(p, 'male'), male); gl.uniform1i(U(p, 'shells'), hairShells);
@@ -235,7 +258,7 @@ void main(){
     if (!flat) { gl.uniform1i(U(p, 'kind'), 4); gl.drawElementsInstanced(gl.TRIANGLES, hairCount, gl.UNSIGNED_SHORT, hairStart * 2, p === prog ? hairShells : 5); if (!male) { gl.uniform1i(U(p, 'kind'), 5); gl.uniform3fv(U(p, 'tail'), loaded.tail); gl.bindVertexArray(buf.tail); gl.drawElements(gl.TRIANGLES, TAIL.ix.length, gl.UNSIGNED_SHORT, 0); gl.bindVertexArray(null); } }
   }
 
-  // canvas에 몸 B를 theta(라디안)만큼 돌려 그린다. ghost: 뒤에 비칠 이전 몸. o.fast: 움직이는 동안 해상도를 낮춘다. o.zoom, o.y: 확대와 중심 높이
+  // canvas에 몸 B를 theta(라디안)만큼 돌려 그린다. ghost: 뒤에 비칠 이전 몸. o.fast: 움직이는 동안 해상도를 낮춘다. o.zoom, o.y: 확대와 중심 높이. o.mark: 색으로 표시할 근육 부위
   function draw(canvas, B, theta, ghost, o = {}) {
     if (failed) return; const cw = canvas.clientWidth, ch = canvas.clientHeight; if (!cw || !ch) return;
     if (!gl) { try { init(); loaded = null; } catch (e) { failed = true; console.error(e); canvas.insertAdjacentHTML('afterend', '<p class="nogl">이 브라우저에서는 몸을 그릴 수 없어요. 숫자 결과는 볼 수 있어요.</p>'); return; } }
@@ -248,7 +271,7 @@ void main(){
     const screen = () => { gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, W, H); };
     screen(); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
     if (ghost) { const g = load(coef(ghost)); gl.useProgram(prog); gl.uniform4f(U(prog, 'flatC'), .95, .36, .20, .55); pass(prog, VP, g, theta, male, 2, true); }
-    const fit = load(k);
+    const fit = load(k); mark(o.mark);
     gl.bindFramebuffer(gl.FRAMEBUFFER, tex.shadow[1]); gl.viewport(0, 0, SH, SH); gl.clear(gl.DEPTH_BUFFER_BIT); pass(dprog, LP, fit, theta, male, 5);
     gl.bindFramebuffer(gl.FRAMEBUFFER, tex.depth[1]); gl.viewport(0, 0, W, H); gl.clear(gl.DEPTH_BUFFER_BIT); pass(dprog, VP, fit, theta, male, 5);
     screen(); gl.clear(gl.DEPTH_BUFFER_BIT); gl.useProgram(prog); gl.uniform4f(U(prog, 'flatC'), 0, 0, 0, 0);

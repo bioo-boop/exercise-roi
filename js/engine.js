@@ -7,10 +7,11 @@ const Engine = (() => {
   const C = 10.4 * RL / RF;                               // Forbes 배분 상수
   const WEEKS = 365.25 / 7;
 
+  const COMP_DAYS = 200;
   const SCENARIOS = {
-    low:  { att: 0.75,   comp: 0.45, mus: 0.6,  diet: 0.6 },   // att는 사용자가 정한 출석률에 곱함
-    mid:  { att: 1,      comp: 0.28, mus: 1,    diet: 0.8 },
-    high: { att: 1.1875, comp: 0.10, mus: 1.25, diet: 1 },
+    low:  { att: 0.75,   comp: 0.60, mus: 0.6,  diet: 0.6 },   // att는 사용자가 정한 출석률에 곱함
+    mid:  { att: 1,      comp: 0.40, mus: 1,    diet: 0.8 },
+    high: { att: 1.1875, comp: 0.15, mus: 1.25, diet: 1 },
   };
 
   const bmi = (w, h) => w / (h / 100) ** 2;
@@ -48,14 +49,14 @@ const Engine = (() => {
     const out = [{ w, f: F, l: L, m: 0 }];
     for (let d = 1; d <= days; d++) {
       const W = F + L;
-      const burn = saturate(perKg * W, W) * (1 - sc.comp) / 7;
+      const burn = saturate(perKg * W, W) * (1 - sc.comp * (1 - Math.exp(-d / COMP_DAYS))) / 7;   // 보상(식욕·활동 감소)은 첫날부터가 아니라 몇 달에 걸쳐 커진다
       const cut = W > wMin ? dietKcal * dietScale(bmi(W, h)) * sc.diet * (0.5 + 0.5 * Math.exp(-d / 182)) : 0;
       const ei = Math.max(floor, ei0 - cut), dei = ei - ei0;
       AT += (B_AT * dei - AT) / T_AT;
       const dM = (mMax * fq * Math.max(0, 1 + dei / 500) - M) / 140;
       const ee = K + GF * F + GL * (L - M) + act * (W - M) + burn + TEF * ei + AT;
       let p = C / (C + F), bal = ei - ee;
-      if (bal < 0 && fq > 0) p *= 1 - 0.5 * Math.min(1, fq);
+      if (bal < 0) p *= 1 - Math.max(0.5 * Math.min(1, fq), 0.4 * Math.min(1, perKg * W / 1000));   // 근력 운동은 절반까지, 유산소는 40%까지 제지방 손실을 줄인다
       if (bal < 0 && W <= wMin) bal = 0;                  // 저체중 아래로는 예측하지 않음
       bal /= 1 + DF * (1 - p) / RF + DL * p / RL;
       F = Math.max(0.03 * W, F + (1 - p) * bal / RF);
@@ -85,10 +86,10 @@ const Engine = (() => {
   // 운동·식단 결과에 약의 추가 감량을 곱해 얹는다. 준 체중의 75%는 지방, 25%는 제지방(SURMOUNT-1 DXA).
   // 끊으면 1년에 감량분의 절반 남짓이 돌아온다(SURMOUNT-4)
   function medicate(res, person, mg, pens, scenario = 'mid') {
-    const k = { low: .65, mid: 1, high: 1.3 }[scenario], w0 = person.w, floor = 20 * (person.h / 100) ** 2; let x = 0;
+    const k = { low: .65, mid: 1, high: 1.3 }[scenario], w0 = person.w, floor = 20 * (person.h / 100) ** 2, life = DATA.pen.life; let x = 0, y = 0;   // x: 약의 몫, y: 임상에 포함된 생활 관리의 몫
     return res.map((r, d) => {
-      if (d) { const wk = Math.floor((d - 1) / 7), on = wk < pens; x += on ? (penDose(mg, wk).loss * 1.025 * k - x) / (16 * 7) : -x / (69 * 7); }
-      const kg = Math.max(0, Math.min(r.w * x, r.w - floor)), f = Math.max(.05 * r.w, r.f - .75 * kg), l = r.l - .25 * kg;
+      if (d) { const wk = Math.floor((d - 1) / 7), on = wk < pens; y += on ? (life * 1.025 * k - y) / (16 * 7) : -y / (69 * 7); x += on ? (penDose(mg, wk).loss * 1.025 * k - x) / (16 * 7) : -x / (69 * 7); }
+      const kg = Math.max(0, Math.min(r.w * x + w0 * Math.max(0, y - Math.max(0, 1 - r.w / w0)), r.w - floor)), f = Math.max(.05 * r.w, r.f - .75 * kg), l = r.l - .25 * kg;
       return { w: f + l, f, l, m: r.m };
     });
   }
