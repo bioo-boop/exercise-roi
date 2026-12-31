@@ -2,10 +2,13 @@
   const $ = id => document.getElementById(id), all = (q, r = document) => [...r.querySelectorAll(q)], KEY = 'exercise-roi-v2', ATT = .9, LEVEL = 1.5;   // 조금 열심히 하는 사람 기준: 계획의 90% 출석, 강도는 보통과 높음의 중간
   const TERMS = [[1, '1개월'], [3, '3개월'], [6, '6개월'], [12, '1년'], [24, '2년']];
   const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const PRICED = '2026-12-31';                   // 기본 가격을 고친 날. 저장된 옛 기본 가격을 새 값으로 바꿀 때 쓴다
+  const monthlyFor = (id, week) => { const p = DATA.prices[id]; return p.by ? Math.round(p.monthly * (week / DATA.exercises[id].week) ** p.by / 1000) * 1000 : p.monthly; };
   const newItem = id => { const e = DATA.exercises[id]; return { id, week: e.week, min: e.min, travel: e.travel, level: LEVEL, ...DATA.prices[id] }; };
   const DEF = { M: { h: 173, w: 75 }, F: { h: 161, w: 58 } };
   let S = { sex: null, age: 30, h: 173, w: 75, bfOff: 0, vol: { up: 0, belly: 0, low: 0 }, items: [], diet: 0, term: 12, pen: 0, pens: null };   // pen: 마운자로 목표 용량(mg), pens: 맞을 펜 수(null이면 기간 내내)
   try { S = { ...S, ...JSON.parse(localStorage.getItem(KEY)) }; } catch (e) { /* 저장값이 없거나 깨지면 기본값 */ }
+  if (S.priced !== PRICED) { for (const it of S.items) Object.assign(it, DATA.prices[it.id], { monthly: monthlyFor(it.id, it.week) }); S.priced = PRICED; }
   S.items = S.items.filter(i => DATA.exercises[i.id]).map(i => ({ ...i, min: 60, travel: 0, level: LEVEL }));
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { /* 저장할 수 없는 환경 */ } };
   let log = [], theta = 0;                       // log: 이번에 해 본 계획들
@@ -121,7 +124,7 @@
     $('done').disabled = !ok; $('preview').textContent = ok ? `${termName(S.term)} 동안 약 ${won(total)}` : '운동이나 마운자로를 골라주세요'; save();
   }
   $('cards').onclick = e => { const b = e.target.closest('button'); if (!b) return; const id = b.dataset.id; if (id === 'pen') { asked = !penOk() && !asked; S.pen = penOk() && !S.pen ? 5 : 0; drawPlan(); return; } const n = S.items.findIndex(i => i.id === id); pricing = -1; if (n >= 0) S.items.splice(n, 1); else { if (S.items.length === 3) S.items.shift(); S.items.push(newItem(id)); } drawPlan(); };
-  $('chosen').onclick = e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.w) { S.items[b.dataset.i].week = +b.dataset.w; drawPlan(); } else if (b.dataset.p) { pricing = pricing === +b.dataset.p ? -1 : +b.dataset.p; drawPlan(); if ($('price')) $('price').focus(); } };
+  $('chosen').onclick = e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.w) { const it = S.items[b.dataset.i], w = +b.dataset.w; if (it.monthly === monthlyFor(it.id, it.week)) it.monthly = monthlyFor(it.id, w); it.week = w; drawPlan(); } else if (b.dataset.p) { pricing = pricing === +b.dataset.p ? -1 : +b.dataset.p; drawPlan(); if ($('price')) $('price').focus(); } };
   $('chosen').onsubmit = e => { e.preventDefault(); const it = S.items[e.target.dataset.f], v = Engine.clamp(+$('price').value || 0, 0, 5e6); if (it.per > 0) it.per = v; else it.monthly = v; pricing = -1; drawPlan(); };
   $('diet').onclick = e => { const b = e.target.closest('button'); if (b) { S.diet = +b.dataset.diet; drawPlan(); } };
   $('term').onclick = e => { const b = e.target.closest('button'); if (b) { S.term = +b.dataset.term; drawPlan(); } };
