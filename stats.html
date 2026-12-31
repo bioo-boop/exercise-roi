@@ -24,7 +24,7 @@ label{display:flex;gap:10px;align-items:center;margin-top:26px;padding:10px 0;fo
   <label><input type="checkbox" id="skip">이 기기에서 한 것은 세지 않기</label>
   <p class="fine">'완료'를 누를 때마다 1번이에요. 기기 수는 어림값이라, 같은 사람이 다른 폰이나 브라우저로 열면 또 세요. 날짜는 한국 시간이에요.</p>
 </main>
-<script src="js/count.js?v=26"></script>
+<script src="js/count.js?v=27"></script>
 <script>
 const $ = id => document.getElementById(id), n = v => v === null ? '–' : v.toLocaleString('ko'), read = k => Count.read(k).catch(() => null);
 $('skip').checked = Count.skipped(); $('skip').onchange = e => Count.skip(e.target.checked);

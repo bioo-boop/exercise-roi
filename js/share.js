@@ -1,6 +1,7 @@
 // 결과를 사진 한 장으로 만들어 공유한다. 휴대폰의 공유 창에서 카카오톡을 고르면 사진이 그대로 간다.
 const Share = (() => {
-  const URL_ = 'https://bioo-boop.github.io/exercise-roi/', W = 1080, H = 1350, FONT = '"Pretendard Variable","Pretendard","Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",sans-serif';
+  // 카카오톡은 주소마다 미리보기를 기억한다. 썸네일(og.jpg)을 바꾸면 s 숫자를 올려 새로 읽게 한다
+  const LINK = 'https://bioo-boop.github.io/exercise-roi/?s=2', W = 1080, H = 1350, FONT = '"Pretendard Variable","Pretendard","Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",sans-serif';
   const INK = '#15171a', SUB = '#5d625f', HOT = '#e8461a', LINE = '#c3c7c2';
   const logo = new Image(); logo.src = 'icon.png?v=24';
   // r: { title, fat, plan, pay, stats: [[이름, 값]], before, after, term }
@@ -31,8 +32,8 @@ const Share = (() => {
     const a = document.createElement('a'), u = URL.createObjectURL(b); a.href = u; a.download = file.name; a.click(); setTimeout(() => URL.revokeObjectURL(u), 5000); return 'saved';
   }
   async function link(text) {
-    if (navigator.share) try { await navigator.share({ title: '운동 가성비', text, url: URL_ }); return 'sent'; } catch (e) { if (cancelled(e)) return 'cancel'; }
-    try { await navigator.clipboard.writeText(`${text}\n${URL_}`); return 'copied'; } catch (e) { return 'fail'; }
+    if (navigator.share) try { await navigator.share({ title: '운동 가성비', text, url: LINK }); return 'sent'; } catch (e) { if (cancelled(e)) return 'cancel'; }
+    try { await navigator.clipboard.writeText(`${text}\n${LINK}`); return 'copied'; } catch (e) { return 'fail'; }
   }
   return { card, blob, photo, link };
 })();
