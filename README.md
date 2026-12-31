@@ -32,7 +32,7 @@
 
 > 결과는 추정치이고 의료 조언이 아닙니다. 사람마다 크게 다를 수 있습니다. 마운자로는 의사 처방이 필요한 약입니다.
 
-입력한 정보는 쓰는 기기에만 저장합니다. '완료'와 공유를 누른 횟수만 무료 카운터([Abacus](https://v2.jasoncameron.dev/abacus))로 세며, 몸이나 운동 내용은 보내지 않습니다. 횟수는 [여기](https://bioo-boop.github.io/exercise-roi/stats.html)에서 볼 수 있습니다.
+입력한 정보는 쓰는 기기에만 저장합니다. '완료'와 공유를 누른 횟수만 무료 카운터([Abacus](https://v2.jasoncameron.dev/abacus))로 세며, 몸이나 운동 내용은 보내지 않습니다. '카카오톡으로 보내기'를 누를 때만 결과 사진이 카카오 서버에 올라가고 최대 100일 보관됩니다. 횟수는 [여기](https://bioo-boop.github.io/exercise-roi/stats.html)에서 볼 수 있습니다.
 
 ## 내 컴퓨터에서 열기
 

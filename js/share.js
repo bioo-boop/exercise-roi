@@ -35,5 +35,21 @@ const Share = (() => {
     if (navigator.share) try { await navigator.share({ title: '운동 가성비', text, url: LINK }); return 'sent'; } catch (e) { if (cancelled(e)) return 'cancel'; }
     try { await navigator.clipboard.writeText(`${text}\n${LINK}`); return 'copied'; } catch (e) { return 'fail'; }
   }
-  return { card, blob, photo, link };
+  // 카카오톡 공유: 결과 사진을 카카오 서버에 올려 썸네일로 쓴다. 키는 웹에 공개되는 JavaScript 키이고, 카카오에 등록한 주소에서만 동작한다
+  const KEY = 'c544b70daa58a85e9d350637528e9ffc', SDK = ['https://t1.kakaocdn.net/kakao_js_sdk/2.8.5/kakao.min.js', 'sha384-v6JKY3z4FUkWq21oZDHZe74YvuPk/WUrVLrDHTBojHXClOSa3iXy7sCXPY1jkFbj'];
+  let sdk = null; const urls = new WeakMap();
+  const ready = () => sdk || (sdk = new Promise((ok, no) => { const s = document.createElement('script'); s.src = SDK[0]; s.integrity = SDK[1]; s.crossOrigin = 'anonymous'; s.onload = () => { if (!Kakao.isInitialized()) Kakao.init(KEY); ok(); }; s.onerror = no; document.head.append(s); }).catch(e => { sdk = null; throw e; }));
+  const within = (p, ms) => Promise.race([p, new Promise((_, no) => setTimeout(() => no(Error('시간 초과')), ms))]);
+  async function kakao(b, title, description) {
+    try {
+      if (!urls.has(b)) {
+        await within(ready(), 8000); const d = new DataTransfer(); d.items.add(new File([b], 'exercise-roi.jpg', { type: 'image/jpeg' }));
+        urls.set(b, (await within(Kakao.Share.uploadImage({ file: d.files }), 15000)).infos.original.url);
+        if (navigator.userActivation && !navigator.userActivation.isActive) return 'again';   // 올리는 데 오래 걸리면 브라우저가 새 창을 막으므로 한 번 더 누르게 한다
+      }
+      const to = { mobileWebUrl: LINK, webUrl: LINK };
+      Kakao.Share.sendDefault({ objectType: 'feed', content: { title, description, imageUrl: urls.get(b), imageWidth: W, imageHeight: H, link: to }, buttons: [{ title: '나도 해보기', link: to }] }); return 'sent';
+    } catch (e) { console.warn('카카오톡 공유 실패', e); return 'kakaoFail'; }
+  }
+  return { card, blob, photo, link, kakao, ready };
 })();

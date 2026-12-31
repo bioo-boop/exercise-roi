@@ -242,10 +242,11 @@
   $('share').onclick = async () => {
     const a = R.mid[0], q = R.mid[day(S.term)], t = termName(S.term), pay = Engine.cost(S.items, ATT, S.term).total + penSpent(); photo = null; drawPair();
     const c = Share.card({ title: `${t} 뒤, ${lead().join(' ')}`, plan: planName(), pay: pay ? won(pay) : '0원', term: t, before: $('before'), after: $('after'), stats: [['몸무게', sg(q.w - a.w)], ['근육 등', sg(q.l - a.l)]] });
-    $('shareMsg').textContent = ''; $('sendPhoto').disabled = true; $('sheet').showModal(); photo = await Share.blob(c); if ($('shot').src) URL.revokeObjectURL($('shot').src); $('shot').src = URL.createObjectURL(photo); $('sendPhoto').disabled = false;
+    $('shareMsg').textContent = ''; $('sendKakao').disabled = $('sendPhoto').disabled = true; $('sheet').showModal(); Share.ready().catch(() => {}); photo = await Share.blob(c); if ($('shot').src) URL.revokeObjectURL($('shot').src); $('shot').src = URL.createObjectURL(photo); $('sendKakao').disabled = $('sendPhoto').disabled = false;
   };
-  const told = { saved: '사진을 저장했어요. 카카오톡에서 사진으로 보내주세요.', copied: '글과 주소를 복사했어요. 카카오톡에 붙여넣어 주세요.', fail: '여기서는 바로 보낼 수 없어요. 위 사진을 길게 눌러 저장해 주세요.' };
-  const sending = go => async () => { const r = await go(); $('shareMsg').textContent = told[r] || ''; if (r !== 'cancel' && r !== 'fail') Count.shared(); };
+  const told = { again: '준비됐어요. 한 번 더 눌러 주세요.', kakaoFail: '카카오톡에 연결하지 못했어요. 아래 \'사진만 보내기\'로 보내주세요.', saved: '사진을 저장했어요. 카카오톡에서 사진으로 보내주세요.', copied: '글과 주소를 복사했어요. 카카오톡에 붙여넣어 주세요.', fail: '여기서는 바로 보낼 수 없어요. 위 사진을 길게 눌러 저장해 주세요.' };
+  const sending = go => async () => { const r = await go(); $('shareMsg').textContent = told[r] || ''; if (!['cancel', 'fail', 'again', 'kakaoFail'].includes(r)) Count.shared(); };
+  $('sendKakao').onclick = async () => { const b = $('sendKakao'); b.disabled = true; b.textContent = '사진 올리는 중'; try { await sending(() => Share.kakao(photo, `${termName(S.term)} 뒤, ${lead().join(' ')}`, planName()))(); } finally { b.disabled = false; b.textContent = '카카오톡으로 보내기'; } };
   $('sendPhoto').onclick = sending(() => Share.photo(photo));
   $('sendLink').onclick = sending(() => Share.link(`${planName()}, ${termName(S.term)} 뒤 ${lead().join(' ')}!`));
   $('closeSheet').onclick = () => $('sheet').close(); $('sheet').onclick = e => { if (e.target === $('sheet')) $('sheet').close(); };
