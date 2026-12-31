@@ -13,7 +13,18 @@ const Avatar = (() => {
   const G = (v, w) => Math.exp(-((v / w) ** 2));
   const EYEC = (() => { let x = 0, y = 0, n = 0; const [a, k] = RG.eye; for (let q = a; q < a + k; q++) { const i = IDX[q] * 3; if (REST[i] > 0) { x += REST[i]; y += REST[i + 1]; n++; } } return [x / n, y / n]; })();
   // 얼굴 인상 다듬기: 눈을 조금 키우고 턱 끝을 갸름하게, 입술을 덜 두껍게 (눈으로 보고 맞춘 값)
+  // 어깨와 골반 폭: 원본 인체 데이터는 한국인 실측 평균(엉덩이너비 남 32.2, 여 31.9cm)보다 골반이 넓어 좁힌다. 남자 어깨는 눈으로 보고 조금만 넓힌다. [어깨를 옆으로 옮기는 양, 골반·허벅지를 좁히는 비율]
+  const FRAME = { M: [.08, .10], F: [.0, .07] };
+  function frame(sex, P) {
+    const [sh, hip] = FRAME[sex];
+    for (let i = 0; i < N; i++) {
+      const x = abs(REST[i * 3]), y = REST[i * 3 + 1], sg = Math.sign(REST[i * 3]), arm = ss(1.45, 1.95, x) * ss(.6, 1.4, y), trunk = ss(.25, 1.5, x) * ss(2.3, 4.3, y) * ss(5.9, 5.2, y);
+      P[i * 3] += sg * sh * max(arm, trunk);
+      P[i * 3] *= 1 - hip * ss(2.3, .5, y) * ss(-7, -2.2, y) * (1 - arm) * ss(3, 2.4, x);
+    }
+  }
   function refine(sex, P) {
+    frame(sex, P);
     const f = sex === 'F', eye = [0, 0], [a, k] = RG.eye; let n = 0; for (let q = a; q < a + k; q++) { const i = IDX[q] * 3; if (REST[i] > 0) { eye[0] += P[i]; eye[1] += P[i + 1]; n++; } } eye[0] /= n; eye[1] /= n;
     for (let i = 0; i < N; i++) {
       const x = abs(REST[i * 3]), sg = Math.sign(REST[i * 3]), y = REST[i * 3 + 1], z = REST[i * 3 + 2]; if (y < 5.7 || y > 8 || x > 1.1 || z < .1) continue;
@@ -94,7 +105,7 @@ const Avatar = (() => {
     const B = model(sex).base; normals(P, Nn);
     CLOTH.forEach((c, j) => { const b = bind[j], o = c * 3, d = [0, 0, 0], a = [0, 0, 0], n = [0, 0, 0]; for (const [w, i] of b) for (let k = 0; k < 3; k++) { d[k] += w * (P[i + k] - B[i + k]); a[k] += w * P[i + k]; n[k] += w * Nn[i + k]; }
       for (let k = 0; k < 3; k++) P[o + k] = B[o + k] + d[k];
-      const gap = (P[o] - a[0]) * n[0] + (P[o + 1] - a[1]) * n[1] + (P[o + 2] - a[2]) * n[2]; if (gap < .02) for (let k = 0; k < 3; k++) P[o + k] += (.02 - gap) * n[k]; });
+      const gap = (P[o] - a[0]) * n[0] + (P[o + 1] - a[1]) * n[1] + (P[o + 2] - a[2]) * n[2]; const snug = ss(.1, .8, REST[o + 1]) * ss(2.2, 1.5, REST[o + 1]), fix = gap < .02 ? .02 - gap : (.02 - gap) * snug; if (fix) for (let k = 0; k < 3; k++) P[o + k] += fix * n[k]; });   // 바지 허리단은 살에 붙인다
   }
   const nBody = RG.body[0] + RG.body[1];
   function measure(P) {                          // 키를 1로 봤을 때의 부피
@@ -145,7 +156,7 @@ ${CLOTHFN}void main(){
   Mk=mk; Tg=tg;
   R=r; vec3 q=p, m=n; sh=0.; if(kind==5) q+=tail;
   if(kind==0&&r.y>-3.&&r.y<4.9) q-=m*.09*smoothstep(.06,.30,cloth(r));   // 옷 속의 살은 살짝 안으로 넣어 뚫고 나오지 않게 한다
-  if(kind==1){ float loose=male>.5&&r.y<1.2?mix(.03,.13,smoothstep(.6,-2.7,r.y)):.035; q+=m*loose; }
+  if(kind==1){ float loose=male>.5&&r.y<1.2?mix(.03,.09,smoothstep(.6,-2.7,r.y)):.035; q+=m*loose; }
   if(kind==4){ sh=float(gl_InstanceID)/float(shells-1); float back=smoothstep(.9,-.4,r.z), top=smoothstep(7.6,8.35,r.y);
     float len=male>.5?mix(.045,.07,top):mix(.03,.05,top); vec3 comb=male>.5?vec3(.25*top*sign(r.x+.28)*smoothstep(0.,.25,abs(r.x+.28)),-.35*(1.-top),.30*top):vec3(0.,-.1,-.45);
     q+=m*vec3(male>.5?.55:1.,1.,1.)*len*sh+comb*sh*sh*len*2.; }
