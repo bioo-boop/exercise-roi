@@ -1,6 +1,6 @@
 (() => {
   const $ = id => document.getElementById(id), all = (q, r = document) => [...r.querySelectorAll(q)], KEY = 'exercise-roi-v2', ATT = .9, LEVEL = 1.5;   // 조금 열심히 하는 사람 기준: 계획의 90% 출석, 강도는 보통과 높음의 중간
-  const TERMS = [[1, '1개월'], [3, '3개월'], [6, '6개월'], [12, '1년'], [24, '2년']];
+  const TERMS = [[1, '1개월'], [3, '3개월'], [6, '6개월'], [12, '1년'], [24, '2년'], [36, '3년'], [60, '5년']];
   const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const PRICED = '2026-12-31';                   // 기본 가격을 고친 날. 저장된 옛 기본 가격을 새 값으로 바꿀 때 쓴다
   const monthlyFor = (id, week) => { const p = DATA.prices[id]; return p.by ? Math.round(p.monthly * (week / DATA.exercises[id].week) ** p.by / 1000) * 1000 : p.monthly; };
@@ -52,6 +52,7 @@
   const sg = (v, u = 'kg') => { const r = Math.abs(v) < .05 ? 0 : v; return (r > 0 ? '+' : r < 0 ? '−' : '') + Math.abs(r).toFixed(1) + u; };
   const termName = m => TERMS.find(t => t[0] === m)[1];
   const short = id => DATA.exercises[id].name.replace('(야외)', '');
+  const eg = id => DATA.exercises[id].eg ? ` <small class="eg">(${DATA.exercises[id].eg})</small>` : '';
   const planName = () => [...S.items.map(i => `${short(i.id)} 주 ${i.week}회`), S.diet && `식단 ${DATA.diets[S.diet].name.replace('식단 ', '')}`, penOn() && `마운자로 ${S.pen}mg 펜 ${pens()}개`].filter(Boolean).join(', ');
   // 마운자로: 임상 자료가 있는 BMI부터만 계산한다
   const penOk = () => Engine.bmi(S.w, S.h) >= DATA.pen.minBMI, penOn = () => S.pen > 0 && penOk(), penMax = () => Math.max(4, Math.floor(day(S.term) / 28) * 4), pens = () => Math.min(S.pens || 999, penMax());
@@ -118,19 +119,19 @@
   function penBox() {                              // 마운자로 칸을 고르면 운동 카드 아래에 펼쳐진다
     if (!penOk()) return asked || S.pen ? `<p class="hint">마운자로는 이 키와 몸무게(BMI ${(Math.floor(Engine.bmi(S.w, S.h) * 10) / 10).toFixed(1)})에서는 고를 수 없어요. 임상 자료가 있는 BMI ${DATA.pen.minBMI}부터 계산해요.</p>` : '';
     if (!S.pen) return '';
-    const b = Engine.bmi(S.w, S.h), n = pens(), top = Engine.penDose(S.pen, n - 1).mg;
+    const b = Engine.bmi(S.w, S.h), n = pens(), step = penMax() > 104 ? 12 : 4, top = Engine.penDose(S.pen, n - 1).mg;
     let h = `<div class="top"><b>마운자로</b><span>펜 ${n}개에 ${won(penSpent())}</span></div><div class="pens">${DATA.pen.doses.map(d => `<button data-mg="${d.mg}" aria-pressed="${S.pen === d.mg}" aria-label="${d.mg}mg 펜">${penSvg(d.mg)}${d.mg}mg</button>`).join('')}</div>`;
-    h += `<div class="count"><span>맞을 펜 <small>1개가 1주</small></span><div><button data-n="-4" aria-label="펜 4개 줄이기" ${n <= 4 ? 'disabled' : ''}>−</button><b>${n}개</b><button data-n="4" aria-label="펜 4개 늘리기" ${n >= penMax() ? 'disabled' : ''}>+</button></div></div>`;
+    h += `<div class="count"><span>맞을 펜 <small>1개가 1주</small></span><div><button data-n="-${step}" aria-label="펜 ${step}개 줄이기" ${n <= 4 ? 'disabled' : ''}>−</button><b>${n}개</b><button data-n="${step}" aria-label="펜 ${step}개 늘리기" ${n >= penMax() ? 'disabled' : ''}>+</button></div></div>`;
     h += `<p class="hint">${S.pen === 2.5 ? '2.5mg은 원래 처음 4주만 맞는 적응용이에요. 계속 맞을 때의 임상 결과가 없어서 짐작으로 계산해요.' : '2.5mg으로 시작해 4주마다 올려요.'} ${top < S.pen ? `펜 ${n}개로는 ${top}mg까지만 가요.` : ''} ${n < penMax() ? '끊은 뒤에는 다시 찌는 것까지 계산해요.' : ''}</p>`;
     if (b < 30) h += `<p class="hint warn">${b < 27 ? '국내 처방 기준보다 낮은 체중이에요. 재미로만 보세요.' : '고혈압 같은 동반 질환이 있어야 처방받을 수 있는 체중이에요.'} (기준: BMI 30 이상, 동반 질환이 있으면 27 이상)</p>`;
     return `<div class="sel">${h}</div>`;
   }
   function drawPlan() {
     const list = Object.keys(DATA.exercises).filter(k => k !== 'etc');
-    $('cards').innerHTML = list.map(k => `<button data-id="${k}" aria-pressed="${S.items.some(i => i.id === k)}">${ICON[k]}${short(k)}</button>`).join('') + `<button data-id="pen" aria-pressed="${penOn()}">${ICON.pen}마운자로</button>` + '<i></i>'.repeat((4 - (list.length + 1) % 4) % 4);
+    $('cards').innerHTML = list.map(k => `<button data-id="${k}" aria-pressed="${S.items.some(i => i.id === k)}">${ICON[k]}${short(k)}${eg(k)}</button>`).join('') + `<button data-id="pen" aria-pressed="${penOn()}">${ICON.pen}마운자로</button>` + '<i></i>'.repeat((4 - (list.length + 1) % 4) % 4);
     $('pen').innerHTML = penBox();
     $('chosen').innerHTML = S.items.map((it, i) => { const per = perVisit(it.id);
-      return `<div class="sel"><div class="top"><b>${short(it.id)}</b><button class="won" data-p="${i}" aria-label="${short(it.id)} 가격 바꾸기">${per ? (it.per ? '1회 ' + won(it.per) : '무료') : it.monthly ? '월 ' + won(it.monthly) : '무료'}</button></div>${pricing === i ? `<form data-f="${i}"><label for="price">${per ? '1회' : '한 달'}</label><input id="price" type="number" inputmode="numeric" min="0" max="5000000" value="${per ? it.per : it.monthly}">원<button>저장</button></form>` : ''}${partsOf([it]).length ? `<p class="parts">${DATA.exercises[it.id].mix ? `웨이트 ${60 - 60 * DATA.exercises[it.id].mix.part}분 + 유산소 ${60 * DATA.exercises[it.id].mix.part}분<br>` : ''}${partsOf([it]).join(' · ')}</p>` : ''}<div class="days">${[1, 2, 3, 4, 5, 6, 7].map(n => `<button data-i="${i}" data-w="${n}" class="${n <= it.week ? 'on' : ''}" aria-label="주 ${n}회" aria-pressed="${n === it.week}"></button>`).join('')}<span>주 ${it.week}회</span></div></div>`; }).join('');
+      return `<div class="sel"><div class="top"><b>${short(it.id)}${eg(it.id)}</b><button class="won" data-p="${i}" aria-label="${short(it.id)} 가격 바꾸기">${per ? (it.per ? '1회 ' + won(it.per) : '무료') : it.monthly ? '월 ' + won(it.monthly) : '무료'}</button></div>${pricing === i ? `<form data-f="${i}"><label for="price">${per ? '1회' : '한 달'}</label><input id="price" type="number" inputmode="numeric" min="0" max="5000000" value="${per ? it.per : it.monthly}">원<button>저장</button></form>` : ''}${partsOf([it]).length ? `<p class="parts">${DATA.exercises[it.id].mix ? `웨이트 ${60 - 60 * DATA.exercises[it.id].mix.part}분 + 유산소 ${60 * DATA.exercises[it.id].mix.part}분<br>` : ''}${partsOf([it]).join(' · ')}</p>` : ''}<div class="days">${[1, 2, 3, 4, 5, 6, 7].map(n => `<button data-i="${i}" data-w="${n}" class="${n <= it.week ? 'on' : ''}" aria-label="주 ${n}회" aria-pressed="${n === it.week}"></button>`).join('')}<span>주 ${it.week}회</span></div></div>`; }).join('');
     const chip = (list, val, name) => list.map(([v, t]) => `<button data-${name}="${v}" aria-pressed="${v === val}">${t}</button>`).join('');
     $('diet').innerHTML = chip(DATA.diets.map((d, i) => [i, d.name]), S.diet, 'diet'); $('term').innerHTML = chip(TERMS, S.term, 'term');
     const c = Engine.cost(S.items, ATT, S.term), ok = S.items.length > 0 || penOn(), total = c.total + penSpent();
@@ -154,7 +155,7 @@
   }
   function play() {
     R = { low: run('low'), mid: run('mid'), high: run('high') }; show('play');
-    const res = R.mid, last = day(S.term), start = later(res, 0), keys = Array.from({ length: 13 }, (_, i) => Avatar.coef(later(res, Math.round(last * i / 12)))), c = Engine.cost(S.items, ATT, 1), ms = 5200 + S.term * 160, turns = Math.max(2, Math.round(ms / 2300));
+    const res = R.mid, last = day(S.term), start = later(res, 0), keys = Array.from({ length: 13 }, (_, i) => Avatar.coef(later(res, Math.round(last * i / 12)))), c = Engine.cost(S.items, ATT, 1), ms = 5200 + Math.min(36, S.term) * 160, turns = Math.max(2, Math.round(ms / 2300));
     const doing = [...S.items.map(i => i.id), ...(penOn() ? ['pen'] : [])], born = performance.now(), part = Math.min(2400, ms / doing.length);   // 고른 운동을 번갈아 보여준다
     const stick = wk => {
       const list = doing.filter(id => id !== 'pen' || wk < pens()), sec = (performance.now() - born) / 1000, id = list[Math.floor(sec * 1000 / part) % (list.length || 1)];
@@ -164,7 +165,7 @@
       const d = t * last, i = Math.min(last - 1, d | 0), k = d - i, q = {}; for (const n of ['w', 'f', 'l']) q[n] = res[i][n] + (res[i + 1][n] - res[i][n]) * k;
       const m = t * S.term; theta = Math.PI * 2 * turns * (t < .5 ? 2 * t * t * .5 + t * .5 : 1 - (2 * (1 - t) ** 2 * .5 + (1 - t) * .5));
       const u = Math.min(11.999, t * 12); Avatar.draw($('morph'), Avatar.between(keys[u | 0], keys[(u | 0) + 1], u % 1), theta, start, { fast: t < 1 });
-      $('month').textContent = t === 0 ? '시작!' : S.term === 1 ? `${Math.max(1, Math.ceil(t * 30))}일째` : `${Math.max(1, Math.ceil(m - 1e-6))}개월째`; $('trackFill').style.transform = `scaleX(${t})`;
+      $('month').textContent = t === 0 ? '시작!' : S.term === 1 ? `${Math.max(1, Math.ceil(t * 30))}일째` : S.term > 24 && m > 12 ? `${Math.ceil(m - 1e-6) / 12 | 0}년${Math.ceil(m - 1e-6) % 12 ? ` ${Math.ceil(m - 1e-6) % 12}개월` : ''}째` : `${Math.max(1, Math.ceil(m - 1e-6))}개월째`; $('trackFill').style.transform = `scaleX(${t})`;
       stick(d / 7);
       const wk = d / 7, n = pens(), shot = Math.min(n, Math.floor(wk) + 1), inj = penOn() ? Engine.penCost(S.pen, Math.min(n, Math.floor(wk))) + (wk < n ? Engine.penDose(S.pen, Math.floor(wk)).box / 4 * (wk % 1) : 0) : 0;
       $('money').classList.toggle('long', c.initial + c.monthly * S.term + penSpent() >= 1e8); $('money').textContent = comma(t === 1 ? c.initial + c.monthly * S.term + penSpent() : Math.round((c.initial * Math.min(1, t * 12) + c.monthly * m + inj) / 10) * 10);
@@ -228,6 +229,7 @@
     const both = plain('mid')[d], ex = Engine.simulate(person(), S.items, 0, ATT, 'mid', d)[d], parts = [];
     if (S.items.length) parts.push(`운동으로 <b>${sg(ex.f - a.f)}</b>`); if (S.diet) parts.push(`식단으로 <b>${sg(both.f - ex.f)}</b>`); if (penOn()) parts.push(`마운자로로 <b>${sg(q.f - both.f)}</b>`);
     $('split').innerHTML = (parts.length > 1 ? `<p>체지방 ${parts.join(', ')}</p>` : '') + `<p>잘 지키고 잘 빠지는 사람은 체지방 <b>${sg(span('f')[0])}</b>, 자주 빠지면 <b>${sg(span('f')[1])}</b></p>` + (q.stop ? '<p class="stopped">더 빠지면 지나치게 마른 몸이 돼서, 중간에 감량을 멈춘 것으로 계산했어요. 더 약한 계획으로도 비슷한 결과가 나올 수 있어요.</p>' : '') + (q.water > .3 ? `<p>몸무게에는 초반에 빠지는 수분 약 ${q.water.toFixed(1)}kg도 들어 있어요. 원래대로 먹으면 돌아와요.</p>` : '');
+    if (S.term > 24) $('split').innerHTML += `<p>${t} 뒤는 비교할 연구가 적어서, 계획을 한 번도 멈추지 않고 지켰을 때의 추정치예요. 나이가 들며 생기는 변화는 넣지 않았어요.</p>`;
     $('log').innerHTML = log.length < 2 ? '' : `<h2>해본 것 비교</h2><table><thead><tr><th>계획</th><th>체지방</th><th>근육 등</th><th>쓴 돈</th></tr></thead><tbody>${log.map((r, i) => `<tr class="${i ? '' : 'now'}"><td>${r.name}<br><small>${termName(r.term)}</small></td><td>${sg(r.f)}</td><td>${sg(r.l)}</td><td>${won(r.cost)}</td></tr>`).join('')}</tbody></table>`;
     drawValue();
     const [f0, f1] = span('f'), [l0, l1] = span('l'); $('range').textContent = `사람마다 달라서, 체지방은 ${sg(f1)}에서 ${sg(f0)} 사이, 근육 등은 ${sg(l0)}에서 ${sg(l1)} 사이로 볼 수 있어요. 위 숫자는 보통으로 지켰을 때예요.`;

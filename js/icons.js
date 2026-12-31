@@ -17,6 +17,7 @@ const ICON = (() => {
     yoga: h(24, 8) + p('M24 14.500V30M24 17L14 25L10 34M24 17L34 25L38 34M8 41C16 41 20 35 24 31C28 35 32 41 40 41M17 42H31'),
     stretch: h(31, 13) + p('M27 18L21 29M27 18C24 8 32 4 41 6M27 18L20 23M21 29L15 44M21 29L30 44'),
     badminton: c(12, 36, 5.5) + p('M14 30L24 7L41 24L18 34M24 7C33 8 40 15 41 24M16 32L33 14M20 21L28 29'),
+    dance: h(23, 11) + p('M23 17.500L25 30M23 19L14 15L10 6M23 19L32 22L39 15M25 30L16 35L17 44M25 30L33 35L41 41') + h(38, 7.500, 2.200) + p('M40 7V1L45 3'),
     tennis: `<ellipse cx="30" cy="17" rx="10" ry="13" transform="rotate(40 30 17)"/>` + p('M21.500 27L8 43M24 11L37 23M31 7L24 25') + h(9, 15, 3.6),
   };
   const svg = (inner, box = 48, w = 2.6) => `<svg viewBox="0 0 ${box} ${box}" fill="none" stroke="currentColor" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${inner}</svg>`;
