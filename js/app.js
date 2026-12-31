@@ -1,6 +1,6 @@
 (() => {
   const $ = id => document.getElementById(id), all = (q, r = document) => [...r.querySelectorAll(q)], KEY = 'exercise-roi-v2', ATT = .9, LEVEL = 1.5;   // 조금 열심히 하는 사람 기준: 계획의 90% 출석, 강도는 보통과 높음의 중간
-  const TERMS = [[3, '3개월'], [6, '6개월'], [12, '1년'], [24, '2년']];
+  const TERMS = [[1, '1개월'], [3, '3개월'], [6, '6개월'], [12, '1년'], [24, '2년']];
   const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const PRICED = '2026-12-31';                   // 기본 가격을 고친 날. 저장된 옛 기본 가격을 새 값으로 바꿀 때 쓴다
   const monthlyFor = (id, week) => { const p = DATA.prices[id]; return p.by ? Math.round(p.monthly * (week / DATA.exercises[id].week) ** p.by / 1000) * 1000 : p.monthly; };
@@ -152,7 +152,7 @@
       const d = t * last, i = Math.min(last - 1, d | 0), k = d - i, q = {}; for (const n of ['w', 'f', 'l']) q[n] = res[i][n] + (res[i + 1][n] - res[i][n]) * k;
       const m = t * S.term; theta = Math.PI * 2 * turns * (t < .5 ? 2 * t * t * .5 + t * .5 : 1 - (2 * (1 - t) ** 2 * .5 + (1 - t) * .5));
       const u = Math.min(11.999, t * 12); Avatar.draw($('morph'), Avatar.between(keys[u | 0], keys[(u | 0) + 1], u % 1), theta, start, { fast: t < 1 });
-      $('month').textContent = t === 0 ? '시작!' : `${Math.max(1, Math.ceil(m - 1e-6))}개월째`; $('trackFill').style.transform = `scaleX(${t})`;
+      $('month').textContent = t === 0 ? '시작!' : S.term === 1 ? `${Math.max(1, Math.ceil(t * 30))}일째` : `${Math.max(1, Math.ceil(m - 1e-6))}개월째`; $('trackFill').style.transform = `scaleX(${t})`;
       stick(d / 7);
       const wk = d / 7, n = pens(), shot = Math.min(n, Math.floor(wk) + 1), inj = penOn() ? Engine.penCost(S.pen, Math.min(n, Math.floor(wk))) + (wk < n ? Engine.penDose(S.pen, Math.floor(wk)).box / 4 * (wk % 1) : 0) : 0;
       $('money').textContent = comma(t === 1 ? c.initial + c.monthly * S.term + penSpent() : Math.round((c.initial * Math.min(1, t * 12) + c.monthly * m + inj) / 10) * 10);
