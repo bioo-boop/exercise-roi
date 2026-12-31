@@ -7,7 +7,7 @@ button,input{font:inherit;color:inherit}button{border:0;background:none;padding:
 h1,h2,p,dl,dd,figure{margin:0}
 #bar{position:absolute;z-index:2;top:0;left:0;right:0;height:56px;display:flex;align-items:center;justify-content:space-between;padding:0 20px 0 8px;pointer-events:none}#bar>*{pointer-events:auto}#back{width:44px;height:44px}#back svg{width:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;display:block;margin:auto}#step{font-size:14px;color:var(--sub);font-variant-numeric:tabular-nums}
 .screen{flex:1;min-height:0;display:flex;flex-direction:column;padding-top:56px}.scrolly{overflow-y:auto;display:block;margin-top:56px;padding:0 20px}
-.head h1{font-size:34px;line-height:1.18;letter-spacing:-.045em;font-weight:800}.head p{margin-top:8px;color:var(--sub)}#s-pick .head{padding:4px 24px 0}
+.head h1{font-size:34px;line-height:1.18;letter-spacing:-.045em;font-weight:800}.head p{margin-top:8px;color:var(--sub)}#s-pick .head{padding:16px 24px 0}
 canvas{display:block;width:100%;height:100%;touch-action:pan-y}
 .split{flex:1;min-height:0;display:grid;grid-template-columns:1fr 1fr}.split button{position:relative;min-height:0;display:flex;flex-direction:column;padding:8px 0 22px}.split button+button::before{content:"";position:absolute;left:0;top:14%;bottom:22px;width:1px;background:var(--line)}.split canvas{flex:1;min-height:0;pointer-events:none;transition:transform .25s}.split button:active canvas{transform:scale(1.03)}.split span{margin:10px auto 0;min-width:112px;padding:12px 0;border-radius:99px;background:var(--ink);color:#fff;font-size:17px;font-weight:700}
 .stage{flex:1;min-height:0;position:relative}.stage canvas{position:absolute;inset:0;cursor:grab}
@@ -47,3 +47,4 @@ details{margin:26px 0 30px;font-size:14px;color:#444946}details p{margin-top:10p
 .bill strong.long,.live strong.long{font-size:clamp(24px,8.8vw,42px)}
 .eg{color:var(--sub);font-size:12px;font-weight:500;letter-spacing:-.05em}.cards .eg{display:block;padding:0 6px;font-size:11px;line-height:1.25;margin-top:2px;word-break:keep-all}.cards [aria-pressed=true] .eg{color:inherit;opacity:.7}
 .cards .wide{grid-column:1/-1;display:flex;align-items:center;justify-content:center;gap:8px;padding:9px 0}.cards .wide svg{width:32px;height:32px;margin:0}
+.brand{position:absolute;top:0;left:24px;height:56px;display:flex;align-items:center;gap:9px;font-size:17px;font-weight:800;letter-spacing:-.04em}.brand img{display:block}
