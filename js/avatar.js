@@ -7,10 +7,22 @@ const Avatar = (() => {
   const N = HUMAN.n, bytes = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
   const unpack = s => { const b = bytes(s), n = N * 3, o = new Float32Array(n); for (let k = 0; k < 3; k++) for (let i = 0; i < N; i++) { const q = k * N + i; o[i * 3 + k] = ((b[q] | b[q + n] << 8) << 16 >> 16) / HUMAN.scale; } return o; };
   const REST = unpack(HUMAN.rest), IDX = new Uint16Array(bytes(HUMAN.index).buffer), RG = HUMAN.ranges, cache = {};
-  const model = sex => cache[sex] || (cache[sex] = { base: unpack(HUMAN[sex].base), t: Object.fromEntries(Object.entries(HUMAN[sex].t).map(([k, v]) => [k, unpack(v)])) });
+  const model = sex => cache[sex] || (cache[sex] = { base: refine(sex, unpack(HUMAN[sex].base)), t: Object.fromEntries(Object.entries(HUMAN[sex].t).map(([k, v]) => [k, unpack(v)])) });
 
   // 볼륨 막대가 움직이는 부위. 표면을 바깥으로 미는 양(기준 좌표)
   const G = (v, w) => Math.exp(-((v / w) ** 2));
+  const EYEC = (() => { let x = 0, y = 0, n = 0; const [a, k] = RG.eye; for (let q = a; q < a + k; q++) { const i = IDX[q] * 3; if (REST[i] > 0) { x += REST[i]; y += REST[i + 1]; n++; } } return [x / n, y / n]; })();
+  // 얼굴 인상 다듬기: 눈을 조금 키우고 턱 끝을 갸름하게, 입술을 덜 두껍게 (눈으로 보고 맞춘 값)
+  function refine(sex, P) {
+    const f = sex === 'F', eye = [0, 0], [a, k] = RG.eye; let n = 0; for (let q = a; q < a + k; q++) { const i = IDX[q] * 3; if (REST[i] > 0) { eye[0] += P[i]; eye[1] += P[i + 1]; n++; } } eye[0] /= n; eye[1] /= n;
+    for (let i = 0; i < N; i++) {
+      const x = abs(REST[i * 3]), sg = Math.sign(REST[i * 3]), y = REST[i * 3 + 1], z = REST[i * 3 + 2]; if (y < 5.7 || y > 8 || x > 1.1 || z < .1) continue;
+      const e = G(hypot(x - EYEC[0], (y - EYEC[1]) * 1.3), .27), px = abs(P[i * 3]);
+      P[i * 3] = sg * (px + (px - eye[0]) * .07 * e) * (1 - (f ? .075 : .05) * G(y - 6.22, .36) * ss(.1, .7, z)); P[i * 3 + 1] += (P[i * 3 + 1] - eye[1]) * (f ? .20 : .13) * e;
+      const lip = G(x, .34) * G(y - 6.60, .16) * ss(.95, 1.2, z); P[i * 3 + 2] -= (f ? .045 : .015) * lip; P[i * 3 + 1] -= (y - 6.60) * (f ? .22 : .05) * lip - .022 * G(x - .30, .10) * G(y - 6.60, .10);
+    }
+    return P;
+  }
   const PUSH = (() => {
     const up = new Float32Array(N), belly = new Float32Array(N), low = new Float32Array(N);
     for (let i = 0; i < N; i++) {
@@ -40,7 +52,7 @@ const Avatar = (() => {
     for (let i = 0; i < N; i++) {
       const sx = REST[i * 3], x = abs(sx), y = REST[i * 3 + 1], z = REST[i * 3 + 2]; if (y < 5.4 || y > 7.3 || x > 1.1) continue;
       const cheek = G(x - .60, .30) * G(y - 6.74, .34) * ss(.1, .75, z), jaw = G(x - .60, .32) * G(y - 6.36, .30) * ss(-.3, .5, z), chin = G(x, .50) * G(y - 6.02, .26) * ss(.0, .8, z);
-      const side = .17 * cheek + .15 * jaw + .02 * chin, front = .08 * cheek + .03 * jaw + .05 * chin, down = .02 * cheek + .05 * jaw + .12 * chin;
+      const side = .17 * cheek + .15 * jaw + .09 * chin, front = .08 * cheek + .03 * jaw + .05 * chin, down = .02 * cheek + .05 * jaw + .12 * chin;
       if (side + front + down > .001) o.push([i * 3, side * Math.sign(sx) * ss(.15, .5, x), -down, front]);
     }
     return o;
@@ -117,18 +129,18 @@ float cloth(vec3 r){ float x=abs(r.x);
   return max(shorts,min(min(inner,r.y-2.72),arm)); }
 `;
   const VS = COMMON + `
-layout(location=0) in vec3 p; layout(location=1) in vec3 n; layout(location=2) in vec3 r; layout(location=3) in float mk;
+layout(location=0) in vec3 p; layout(location=1) in vec3 n; layout(location=2) in vec3 r; layout(location=3) in float mk; layout(location=4) in vec3 tg;
 uniform mat4 VP, LP; uniform vec4 fit; uniform vec2 rot; uniform float male; uniform int kind, shells; uniform vec3 tail;
-out vec3 R, W, Nw; out vec4 L; out float sh, Mk;
+out vec3 R, W, Nw, Tg; out vec4 L; out float sh, Mk;
 ${CLOTHFN}void main(){
-  Mk=mk;
+  Mk=mk; Tg=tg;
   R=r; vec3 q=p, m=n; sh=0.; if(kind==5) q+=tail;
   if(kind==0&&r.y>-3.&&r.y<4.9) q-=m*.09*smoothstep(.06,.30,cloth(r));   // 옷 속의 살은 살짝 안으로 넣어 뚫고 나오지 않게 한다
   if(kind==1){ float loose=male>.5&&r.y<1.2?mix(.03,.13,smoothstep(.6,-2.7,r.y)):.035; q+=m*loose; }
   if(kind==4){ sh=float(gl_InstanceID)/float(shells-1); float back=smoothstep(.9,-.4,r.z), top=smoothstep(7.6,8.35,r.y);
-    float len=male>.5?mix(.05,.24,top):mix(.05,.11,top); vec3 comb=male>.5?vec3(.25*top*sign(r.x+.28)*smoothstep(0.,.25,abs(r.x+.28)),-.35*(1.-top),.30*top):vec3(0.,-.1,-.45);
+    float len=male>.5?mix(.045,.07,top):mix(.03,.05,top); vec3 comb=male>.5?vec3(.25*top*sign(r.x+.28)*smoothstep(0.,.25,abs(r.x+.28)),-.35*(1.-top),.30*top):vec3(0.,-.1,-.45);
     q+=m*vec3(male>.5?.55:1.,1.,1.)*len*sh+comb*sh*sh*len*2.; }
-  q=(q-vec3(0.,fit.x,fit.z))*fit.y; q.xz=vec2(q.x*rot.x+q.z*rot.y,-q.x*rot.y+q.z*rot.x); m.xz=vec2(m.x*rot.x+m.z*rot.y,-m.x*rot.y+m.z*rot.x);
+  q=(q-vec3(0.,fit.x,fit.z))*fit.y; q.xz=vec2(q.x*rot.x+q.z*rot.y,-q.x*rot.y+q.z*rot.x); m.xz=vec2(m.x*rot.x+m.z*rot.y,-m.x*rot.y+m.z*rot.x); Tg.xz=vec2(Tg.x*rot.x+Tg.z*rot.y,-Tg.x*rot.y+Tg.z*rot.x);
   W=q; Nw=m; L=LP*vec4(q,1.); gl_Position=VP*vec4(q,1.);
 }`;
   const MASK = `
@@ -146,7 +158,7 @@ float wob(vec3 r){return .035*noise(r*vec3(22.,22.,22.))+.02*noise(r*60.)-.03;}`
   const FD = COMMON + MASK + `
 void main(){ if(kind==1&&cloth(R)<0.) discard; if(kind==0&&under(R)) discard; if(kind==4&&(scalp(R)<0.||sh>.35)) discard; }`;
   const FS = COMMON + MASK + `
-uniform sampler2D shadow, depth; uniform vec2 px; uniform vec3 eye; uniform float near, far, focal; uniform vec4 flatC; uniform vec2 eyeC; in float Mk; out vec4 o;
+uniform sampler2D shadow, depth; uniform vec2 px; uniform vec3 eye; uniform float near, far, focal; uniform vec4 flatC; uniform vec2 eyeC; in float Mk; in vec3 Tg; out vec4 o;
 float lin(float d){return near*far/(far-d*(far-near));}
 float shade(){ vec3 q=L.xyz/L.w*.5+.5; float s=0.; float b=.0016+.0028*(1.-max(0.,dot(normalize(Nw),normalize(vec3(-.52,.62,.62))))); float a=6.283*fract(52.98*fract(dot(gl_FragCoord.xy,vec2(.0671,.00584))));
  for(int i=0;i<14;i++){ float r=sqrt((float(i)+.5)/14.)*.0085, t=float(i)*2.399+a; vec2 u=q.xy+r*vec2(cos(t),sin(t)); s+=step(q.z-b,texture(shadow,u).r);} return s/14.; }
@@ -161,7 +173,7 @@ void main(){
   float x=abs(R.x); vec3 c; float rough=.48, spec=.032, sss=1.; float H=0.,HK=0.;
   vec3 hair=male>.5?vec3(.022,.017,.015):vec3(.034,.022,.017);
   if(kind==0){
-    c=male>.5?vec3(.52,.315,.215):vec3(.62,.405,.300);
+    c=male>.5?vec3(.56,.365,.265):vec3(.67,.465,.365);
     float n1=noise(R*1.7),n2=noise(R*7.),n3=noise(R*42.);
     c*=1.+.10*(n1-.5)+.07*(n2-.5)+.03*(n3-.5); c=mix(c,c*vec3(1.06,.86,.82),.5*smoothstep(.45,.8,n2)*.6);
     H=noise(R*55.)*.5+noise(R*120.)*.5; HK=.00016;
@@ -171,10 +183,10 @@ void main(){
       c=mix(c,c*vec3(1.05,.82,.78),.5*exp(-sq(x/.16)-sq((R.y-6.93)/.12))*step(1.3,R.z));
       c*=1.-.22*exp(-sq(e.x/.26)-sq((e.y-.02)/.12))*step(.7,R.z);
       float lx=x/.325, up=.118*(1.-lx*lx)*(1.-.22*exp(-sq(x/.06))), dn=.122*(1.-lx*lx), ly=R.y-6.604-.02*lx*lx; float lip=step(.9,R.z)*step(lx,1.)*smoothstep(-.018,.018,ly>0.?up-ly:dn+ly);
-      c=mix(c,male>.5?vec3(.50,.235,.19):vec3(.62,.225,.205),lip*(male>.5?.42:.62)); rough=mix(rough,.34,lip); c*=1.-.35*step(.9,R.z)*step(lx,1.)*exp(-sq(ly/.012));
-      float bx=(x-eyeC.x-.03)/.27, by=eyeC.y+.245+.045*(1.-bx*bx)-.03*bx, th=(male>.5?.052:.036)*(1.-.55*smoothstep(.1,1.,bx)); float st=noise(vec3(R.x*150.+R.y*90.*sign(R.x),R.y*50.,1.));
-      float brow=step(.7,R.z)*smoothstep(1.02,.86,abs(bx))*smoothstep(th,th*.35,abs(R.y-by))*(.62+.45*st); c=mix(c,hair*1.8,clamp(brow,0.,1.)*(male>.5?.88:.74));
-      if(male>.5){ float bd=smoothstep(6.95,6.6,R.y)*smoothstep(6.0,6.2,R.y)*step(.1,R.z)*(1.-lip); c=mix(c,c*vec3(.80,.82,.86),bd*(.30+.3*noise(R*90.))); }
+      c=mix(c,male>.5?vec3(.50,.235,.19):vec3(.66,.235,.225),lip*(male>.5?.38:.55)); rough=mix(rough,.34,lip); c*=1.-.35*step(.9,R.z)*step(lx,1.)*exp(-sq(ly/.012));
+      float bx=(x-eyeC.x-.03)/.27, by=eyeC.y+.225+.022*(1.-bx*bx)-(male>.5?.004:.018)*bx, th=(male>.5?.054:.040)*(1.-.5*smoothstep(.2,1.,bx)); float st=noise(vec3(R.x*150.+R.y*90.*sign(R.x),R.y*50.,1.));
+      float brow=step(.7,R.z)*smoothstep(-1.08,-.60,bx)*smoothstep(1.05,.75,bx)*smoothstep(th,th*.35,abs(R.y-by))*(.78+.35*st); c=mix(c,hair*1.6,clamp(brow,0.,1.)*(male>.5?.90:.76));
+      if(male>.5){ float bd=smoothstep(6.95,6.6,R.y)*smoothstep(6.0,6.2,R.y)*step(.1,R.z)*(1.-lip); c=mix(c,c*vec3(.84,.86,.89),bd*(.18+.2*noise(R*90.))); }
       float s=scalp(R)+wob(R)*1.5; c=mix(c,hair*2.,smoothstep(-.05,.05,s));
     } else {
       if(male>.5){ float nd=length(vec2(x-.98,R.y-3.62)); c=mix(c,vec3(.40,.21,.16),.75*smoothstep(.135,.085,nd)*step(.5,R.z)); }
@@ -187,6 +199,9 @@ void main(){
   } else if(kind==2){
     vec2 e=vec2(x-eyeC.x,R.y-eyeC.y); float d=length(e); float f=smoothstep(.066,.056,d); c=mix(vec3(.74,.70,.67),vec3(.050,.024,.014)*(.6+.8*noise(vec3(atan(e.y,e.x)*5.,d*30.,2.))),f); c=mix(c,vec3(.006),smoothstep(.030,.025,d)); c*=1.-.55*smoothstep(.0,.13,e.y); rough=.10; spec=.05; sss=0.;
   } else if(kind==3){ c=hair*.6; sss=0.; rough=.6; if(R.y<eyeC.y-.005) discard;
+  } else if(kind==6){                      // 머리카락 가닥. R = (가로 -1~1, 뿌리 0~끝 1, 가닥 번호)
+    float id=fract(R.z*37.7), fine=.78+.44*noise(vec3(R.x*5.+R.z*90.,R.y*2.,R.z*50.)); c=hair*(.55+.85*id)*fine*(.55+.45*smoothstep(0.,.25,R.y)); sss=0.; rough=.7; spec=.012;
+    float th=dot(normalize(Tg+n*(.22*(id-.5))),normalize(l+v)); c+=(male>.5?vec3(.040,.036,.034):vec3(.060,.046,.038))*pow(sqrt(max(0.,1.-th*th)),42.)*(.35+id)*max(0.,dot(n,l)+.35);
   } else if(kind==5){
     float u=R.x*70., st=noise(vec3(u+R.y*2.,R.y*2.2,3.)), s2=noise(vec3(u*2.6,R.y*3.,7.)); c=hair*(.55+.9*st)*(.8+.4*s2); sss=0.; rough=.7; spec=.02; if(R.y>.80&&s2>1.35-.9*(R.y-.80)/.2) discard;
     float th=dot(normalize(vec3(0.,-1.,-.15)+n*(.3*(st-.5))),normalize(l+v)); c+=vec3(.05,.04,.035)*pow(sqrt(max(0.,1.-th*th)),40.)*(.3+st)*max(0.,dot(n,l)+.3); if(R.y<.045) c=vec3(.012); H=st; HK=.0012;
@@ -218,7 +233,7 @@ void main(){
   function init() {
     cvs = document.createElement('canvas'); gl = cvs.getContext('webgl2', { alpha: true, antialias: true, premultipliedAlpha: true, preserveDrawingBuffer: true }); if (!gl) throw Error('WebGL2 없음');
     cvs.addEventListener('webglcontextlost', e => { e.preventDefault(); gl = null; });
-    prog = link(VS, FS); dprog = link(VS, FD); buf = { p: gl.createBuffer(), n: gl.createBuffer() };
+    for (const k in strands) delete strands[k]; prog = link(VS, FS); dprog = link(VS, FD); buf = { p: gl.createBuffer(), n: gl.createBuffer() };
     const at = (i, b, d, u) => { gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, d, u); gl.enableVertexAttribArray(i); gl.vertexAttribPointer(i, 3, gl.FLOAT, false, 0, 0); };
     at(0, buf.p, tmpP, gl.DYNAMIC_DRAW); at(1, buf.n, tmpN, gl.DYNAMIC_DRAW); at(2, gl.createBuffer(), REST, gl.STATIC_DRAW);
     buf.mk = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, buf.mk); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(N), gl.DYNAMIC_DRAW); gl.vertexAttribPointer(3, 1, gl.FLOAT, false, 0, 0);
@@ -233,7 +248,59 @@ void main(){
     for (let i = 0; i <= S; i++) { const t = i / S, c = path(t), e = path(min(1, t + .01)), b = path(max(0, t - .01)), d = [e[0] - b[0], e[1] - b[1], e[2] - b[2]], l = hypot(...d), T = d.map(q => q / l), Nz = [0, -T[2], T[1]]; for (let j = 0; j <= R; j++) { const a = j / R * 6.2832, r = rad(t) * (1 + .05 * sin(a * 5 + t * 3)); const n = [cos(a), Nz[1] * sin(a), Nz[2] * sin(a)]; v.push(c[0] + n[0] * r, c[1] + n[1] * r, c[2] + n[2] * r, ...n, j / R, t, 0); if (i < S && j < R) { const q = i * (R + 1) + j; ix.push(q, q + 1, q + R + 1, q + 1, q + R + 2, q + R + 1); } } }
     return { v: new Float32Array(v), ix: new Uint16Array(ix) }; })();
   const ANCHOR = (() => { let b = 0, m = 9; for (let i = 0; i < 13380; i++) { const d = hypot(REST[i * 3], REST[i * 3 + 1] - 7.8, REST[i * 3 + 2] + .36); if (d < m) { m = d; b = i; } } return b; })();
-  const EYEC = (() => { let x = 0, y = 0, n = 0; const [a, k] = RG.eye; for (let q = a; q < a + k; q++) { const i = IDX[q] * 3; if (REST[i] > 0) { x += REST[i]; y += REST[i + 1]; n++; } } return [x / n, y / n]; })();
+  // 머리카락 가닥: 두피 위를 따라 흐르는 가는 띠를 뭉치로 만든다. 남자는 이마를 덮는 댄디컷, 여자는 뒤로 묶은 머리에 시스루 앞머리
+  const strands = {};
+  function hairOf(sex) {
+    if (strands[sex]) return strands[sex];
+    const f = sex === 'F', B = model(sex).base, BN = new Float32Array(N * 3); normals(B, BN);
+    let ey = 0, n = 0; for (let q = RG.eye[0]; q < RG.eye[0] + RG.eye[1]; q++) { ey += B[IDX[q] * 3 + 1]; n++; } ey /= n;
+    const C = [0, ey + .32, .32], W = 72, T = 40, grid = new Float32Array((W + 1) * (T + 1)), pts = [];
+    for (let i = 0; i < 13380; i++) { const x = B[i * 3], y = B[i * 3 + 1], z = B[i * 3 + 2]; if (y < ey - 1.1 || (abs(REST[i * 3]) > .80 && y < ey + .42 && REST[i * 3 + 2] < .75)) continue; const d = [x - C[0], y - C[1], z - C[2]], l = hypot(...d); if (l > 1.7 || (d[0] * BN[i * 3] + d[1] * BN[i * 3 + 1] + d[2] * BN[i * 3 + 2]) / l < .25) continue; pts.push([d[0] / l, d[1] / l, d[2] / l, l]); }
+    for (let t = 0; t <= T; t++) for (let w = 0; w <= W; w++) { const th = t / T * Math.PI, az = w / W * 2 * Math.PI - Math.PI, d = [sin(th) * sin(az), cos(th), sin(th) * cos(az)]; let a = 0, b = 0; for (const p of pts) { const k = Math.exp((p[0] * d[0] + p[1] * d[1] + p[2] * d[2] - 1) * 130) + 1e-9; a += k * p[3]; b += k; } grid[t * (W + 1) + w] = a / b; }
+    const rad = d => { const t = Math.acos(clamp(d[1], -1, 1)) / Math.PI * T, w = (Math.atan2(d[0], d[2]) + Math.PI) / (2 * Math.PI) * W, i = min(T - 1, t | 0), j = min(W - 1, w | 0), u = t - i, v = w - j, g = (a, b) => grid[(i + a) * (W + 1) + j + b]; return (g(0, 0) * (1 - v) + g(0, 1) * v) * (1 - u) + (g(1, 0) * (1 - v) + g(1, 1) * v) * u; };
+    const nm = v => { const l = hypot(...v) || 1; return [v[0] / l, v[1] / l, v[2] / l]; }, cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+    let seed = 7; const rnd = () => { seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }, rr = (a, b) => a + (b - a) * rnd();
+    // 가닥의 각 점을 가까운 두피 네 점에 묶어, 머리 모양이 변하면 함께 움직이게 한다
+    const SK = [], BI = [], BW = []; for (let i = 0; i < 13380; i++) if (REST[i * 3 + 1] > 7.25 && abs(REST[i * 3]) < .86 && REST[i * 3 + 2] < 1.5) SK.push(i * 3);
+    const tie4 = p => { const b = []; for (const q of SK) { const d = (B[q] - p[0]) ** 2 + (B[q + 1] - p[1]) ** 2 + (B[q + 2] - p[2]) ** 2; if (b.length < 4 || d < b[3][0]) { b.push([d, q]); b.sort((x, y) => x[0] - y[0]); if (b.length > 4) b.pop(); } } let t = 0; for (const e of b) t += e[0] = 1 / (e[0] + .01); return b.map(e => [e[0] / t, e[1]]); };
+    const v = [], ix = [], at = (d, h) => { const q = rad(d) + h; return [C[0] + d[0] * q, C[1] + d[1] * q, C[2] + d[2] * q]; }, dirOf = p => nm([p[0] - C[0], p[1] - C[1], p[2] - C[2]]);
+    const ribbon = (path, w, id, ties) => { const L = path.length - 1; if (L < 2) return; const o = v.length / 12; path.forEach((p, i) => { const a = path[max(0, i - 1)], b = path[min(L, i + 1)], tg = nm([b[0] - a[0], b[1] - a[1], b[2] - a[2]]), nn = dirOf(p), sd = nm(cross(tg, nn)), t = i / L, ww = w * min(1, .5 + t * 4) * min(1, (1 - t) * 2.6 + .12); for (const u of [-1, 1]) for (const e of ties[i]) { BW.push(e[0]); BI.push(e[1]); } for (const u of [-1, 1]) v.push(p[0] + sd[0] * ww * u, p[1] + sd[1] * ww * u, p[2] + sd[2] * ww * u, ...nm([nn[0] + sd[0] * u * .45, nn[1] + sd[1] * u * .45, nn[2] + sd[2] * u * .45]), u, t, id, ...tg); if (i < L) { const q = o + i * 2; ix.push(q, q + 1, q + 2, q + 1, q + 3, q + 2); } }); };
+    // 한 뭉치: 길 하나를 만들고 끝으로 갈수록 모이는 가닥 여러 개로 나눈다
+    const clump = (path, count, spread, w, gather = .6) => { const id = rnd(), ties = path.map(tie4); for (let k = 0; k < count; k++) { const a = rr(-1, 1) * spread, b = rr(-.012, .02), cut = 1 - .16 * rnd(), m = max(3, Math.round(path.length * cut)); ribbon(path.slice(0, m).map((p, i) => { const t = i / (path.length - 1), q = path[min(path.length - 1, i + 1)], e = path[max(0, i - 1)], nn = dirOf(p), sd = nm(cross(nm([q[0] - e[0], q[1] - e[1], q[2] - e[2]]), nn)), s = a * (1 - gather * t); return [p[0] + sd[0] * s + nn[0] * b, p[1] + sd[1] * s + nn[1] * b, p[2] + sd[2] * s + nn[2] * b]; }), w, clamp(id * .7 + rnd() * .3, 0, 1), ties); } };
+    if (!f) {
+      const crown = nm([.10, .90, -.42]), part = -.34;
+      for (let c = 0; c < 380; c++) {
+        let d; do d = nm([rr(-1, 1), rr(-.1, 1), rr(-1, 1)]); while (C[1] + d[1] * rad(d) < ey + (d[2] > .3 ? .86 : .62) || dot(d, crown) < -.1);
+        if (c < 60) d = nm([crown[0] + rr(-.25, .25), crown[1], crown[2] + rr(-.25, .3)]);
+        const h = rr(.07, .17), keep = rr(.8, 1), wave = rr(-.25, .25), path = [];
+        for (let i = 0; i < 17; i++) {
+          const az = Math.atan2(d[0], d[2]), front = ss(1.15, .75, abs(az)), back = ss(1.7, 2.3, abs(az)), end = ey + (.37 + .10 * (1 - keep) * 5 * .6) * front + .52 * (1 - front) * (1 - back) + .12 * back, y = C[1] + d[1] * rad(d);
+          path.push(at(d, h * min(1, .25 + i * .22) * (1 - .35 * ss(ey + .9, ey + .4, y)))); if (y < end) break;
+          const k = dot(d, crown), dv = nm([d[0] * k - crown[0], d[1] * k - crown[1], d[2] * k - crown[2]]), sw = front * ss(-.1, .5, d[2]) * (.30 * Math.sign(az - part) * Math.exp(-(((az - part) / .5) ** 2)) + .16 + wave * .9), sd = nm(cross([0, 1, 0], d));
+          d = nm([d[0] + .115 * (dv[0] + sd[0] * sw), d[1] + .115 * (dv[1] + sd[1] * sw), d[2] + .115 * (dv[2] + sd[2] * sw)]);
+        }
+        clump(path, 6, .075, .021);
+      }
+    } else {
+      const A = ANCHOR * 3, tie = dirOf([0, 7.83 + B[A + 1] - REST[A + 1], -.40 + B[A + 2] - REST[A + 2]]);
+      const slerp = (a, b, t) => { const o = Math.acos(clamp(dot(a, b), -1, 1)), s = sin(o) || 1; return nm([0, 1, 2].map(i => (a[i] * sin((1 - t) * o) + b[i] * sin(t * o)) / s)); };
+      const line = az => { const a = abs(az); return ey + (a < .95 ? .90 - .28 * ss(.35, .95, a) : a < 1.75 ? .62 - .20 * ss(.95, 1.35, a) : .42 - .72 * ss(1.75, 2.3, a)); };
+      for (let c = 0; c < 340; c++) {                 // 뒤로 빗어 묶은 머리
+        const az = (c / 340 * 2 - 1) * Math.PI, y = line(az) + rr(-.02, .05); let lo = 0, hi = Math.PI; for (let k = 0; k < 14; k++) { const m = (lo + hi) / 2, d = [sin(m) * sin(az), cos(m), sin(m) * cos(az)]; if (C[1] + d[1] * rad(d) > y) lo = m; else hi = m; }
+        const root = [sin(lo) * sin(az), cos(lo), sin(lo) * cos(az)], from = c % 3 === 0 ? rr(0, .45) : 0, h = rr(.05, .085), path = [];
+        for (let i = 0; i <= 12; i++) { const t = from + (1 - from) * i / 12, d = slerp(root, tie, t); path.push(at(d, .012 + h * min(1, .15 + t * 3.2) + .05 * sin(t * Math.PI) * max(0, d[1]))); }
+        clump(path, 5, .06, .020, .45);
+      }
+      for (let c = 0; c < 46; c++) {                  // 시스루 앞머리
+        const az = c < 30 ? rr(-.30, .30) : rr(-.75, .75), path = [], stop = ey + rr(.22, .36) - .10 * abs(az); let d = nm([sin(az) * .50, .90, cos(az) * .50]);
+        for (let i = 0; i < 15; i++) { const y = C[1] + d[1] * rad(d); path.push(at(d, .06 + .05 * sin(min(1, i / 8) * 3))); if (y < stop) break; const a = Math.atan2(d[0], d[2]); d = nm([d[0] + .10 * (sin(a) * .95 + .16 * az), d[1] - .085, d[2] + .10 * cos(a) * max(.1, d[1])]); }
+        clump(path, 4, .045, .011, .7);
+      }
+    }
+    const o = { count: ix.length, base: B, bi: new Uint32Array(BI), bw: new Float32Array(BW), pos: gl.createBuffer(), n: v.length / 12, key: '', vao: gl.createVertexArray() }, main = gl.getParameter(gl.VERTEX_ARRAY_BINDING); gl.bindVertexArray(o.vao); gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); const all = new Float32Array(v); gl.bufferData(gl.ARRAY_BUFFER, all, gl.STATIC_DRAW); [0, 1, 2, 4].forEach((l, i) => { gl.enableVertexAttribArray(l); gl.vertexAttribPointer(l, 3, gl.FLOAT, false, 48, i * 12); });
+    o.rest = new Float32Array(o.n * 3); for (let i = 0; i < o.n; i++) for (let k = 0; k < 3; k++) o.rest[i * 3 + k] = all[i * 12 + k]; o.now = new Float32Array(o.rest); gl.bindBuffer(gl.ARRAY_BUFFER, o.pos); gl.bufferData(gl.ARRAY_BUFFER, o.now, gl.DYNAMIC_DRAW); gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 0, 0); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint32Array(ix), gl.STATIC_DRAW); gl.bindVertexArray(main);
+    return strands[sex] = o;
+  }
   const mul = (a, b) => { const o = new Float32Array(16); for (let c = 0; c < 4; c++) for (let r = 0; r < 4; r++) for (let k = 0; k < 4; k++) o[c * 4 + r] += a[k * 4 + r] * b[c * 4 + k]; return o; };
   function look(e, t, up) { const s = (a, b) => a.map((v, i) => v - b[i]), nm = v => { const l = hypot(...v); return v.map(q => q / l); }, cr = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], dt = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], z = nm(s(e, t)), x = nm(cr(up, z)), y = cr(z, x); return new Float32Array([x[0], y[0], z[0], 0, x[1], y[1], z[1], 0, x[2], y[2], z[2], 0, -dt(x, e), -dt(y, e), -dt(z, e), 1]); }
   const LP = (() => { const r = .62, o = new Float32Array([1 / r, 0, 0, 0, 0, 1 / r, 0, 0, 0, 0, -1 / 1.5, 0, 0, 0, -1, 1]); return mul(o, look([-.52 * 1.5, .5 + .62 * 1.5, .62 * 1.5], [0, .5, 0], [0, 1, 0])); })();
@@ -243,7 +310,7 @@ void main(){
     const key = [k.sex, k.m.toFixed(4), k.w.toFixed(4), k.s.toFixed(4), k.c.toFixed(4), k.vol ? [k.vol.up, k.vol.belly, k.vol.low, (k.vol.trim || 0).toFixed(4), ...Object.entries(k.vol.mus || {}).map(([n, v]) => n + v.toFixed(3))] : ''].join(); if (loaded && loaded.key === key) return loaded.fit;
     morph(k.sex, k.m, k.w, k.vol, P, Nn, k.s, k.c); dress(k.sex, P, Nn); normals(P, Nn); const m = measure(P);
     gl.bindBuffer(gl.ARRAY_BUFFER, buf.p); gl.bufferSubData(gl.ARRAY_BUFFER, 0, P); gl.bindBuffer(gl.ARRAY_BUFFER, buf.n); gl.bufferSubData(gl.ARRAY_BUFFER, 0, Nn);
-    const q = ANCHOR * 3; loaded = { key, tail: [0, P[q + 1] - REST[q + 1], P[q + 2] - REST[q + 2]], fit: [m.lo, 1 / m.h, .35, 0] }; return loaded.fit;
+    const q = ANCHOR * 3; loaded = { key, sex: k.sex, c: k.c, tail: [0, P[q + 1] - REST[q + 1], P[q + 2] - REST[q + 2]], fit: [m.lo, 1 / m.h, .35, 0] }; return loaded.fit;
   }
   const PEAK = Object.fromEntries(Object.entries(GROW).map(([n, l]) => [n, l.reduce((m, q) => max(m, abs(q[1])), 0)])), MK = new Float32Array(N);
   function mark(parts) {                          // parts: { 부위: 0~1 }
@@ -251,11 +318,17 @@ void main(){
     MK.fill(0); for (const n in parts) for (const [i, a] of GROW[n]) MK[i] = min(1, MK[i] + parts[n] * abs(a) / PEAK[n]);
     gl.enableVertexAttribArray(3); gl.bindBuffer(gl.ARRAY_BUFFER, buf.mk); gl.bufferSubData(gl.ARRAY_BUFFER, 0, MK);
   }
+  function follow(h) {
+    if (h.key === loaded.key) return; h.key = loaded.key; const { rest, now, bi, bw, base: B } = h;
+    for (let i = 0, e = 0; i < h.n; i++) { let x = 0, y = 0, z = 0; for (let k = 0; k < 4; k++, e++) { const q = bi[e], w = bw[e]; x += w * (P[q] - B[q]); y += w * (P[q + 1] - B[q + 1]); z += w * (P[q + 2] - B[q + 2]); } now[i * 3] = rest[i * 3] + x; now[i * 3 + 1] = rest[i * 3 + 1] + y; now[i * 3 + 2] = rest[i * 3 + 2] + z; }
+    gl.bindBuffer(gl.ARRAY_BUFFER, h.pos); gl.bufferSubData(gl.ARRAY_BUFFER, 0, now);
+  }
   function pass(p, VP, fit, theta, male, hairShells, flat) {
     gl.useProgram(p); gl.uniformMatrix4fv(U(p, 'VP'), false, VP); gl.uniformMatrix4fv(U(p, 'LP'), false, LP); gl.uniform4fv(U(p, 'fit'), fit); gl.uniform2f(U(p, 'rot'), cos(theta), sin(theta)); gl.uniform1f(U(p, 'male'), male); gl.uniform1i(U(p, 'shells'), hairShells);
     const part = (k, r) => { gl.uniform1i(U(p, 'kind'), k); gl.drawElements(gl.TRIANGLES, r[1], gl.UNSIGNED_SHORT, r[0] * 2); };
     part(0, RG.body); part(1, RG.cloth); if (p === prog && !flat) { part(2, RG.eye); part(3, RG.lash); }
-    if (!flat) { gl.uniform1i(U(p, 'kind'), 4); gl.drawElementsInstanced(gl.TRIANGLES, hairCount, gl.UNSIGNED_SHORT, hairStart * 2, p === prog ? hairShells : 5); if (!male) { gl.uniform1i(U(p, 'kind'), 5); gl.uniform3fv(U(p, 'tail'), loaded.tail); gl.bindVertexArray(buf.tail); gl.drawElements(gl.TRIANGLES, TAIL.ix.length, gl.UNSIGNED_SHORT, 0); gl.bindVertexArray(null); } }
+    if (!flat) { gl.uniform1i(U(p, 'kind'), 4); gl.drawElementsInstanced(gl.TRIANGLES, hairCount, gl.UNSIGNED_SHORT, hairStart * 2, p === prog ? hairShells : 5); if (!male) { gl.uniform1i(U(p, 'kind'), 5); gl.uniform3fv(U(p, 'tail'), loaded.tail); gl.bindVertexArray(buf.tail); gl.drawElements(gl.TRIANGLES, TAIL.ix.length, gl.UNSIGNED_SHORT, 0); gl.bindVertexArray(null); }
+      const h = hairOf(loaded.sex); gl.uniform1i(U(p, 'kind'), 6); follow(h); gl.bindVertexArray(h.vao); gl.drawElements(gl.TRIANGLES, h.count, gl.UNSIGNED_INT, 0); gl.bindVertexArray(null); }
   }
 
   // canvas에 몸 B를 theta(라디안)만큼 돌려 그린다. ghost: 뒤에 비칠 이전 몸. o.fast: 움직이는 동안 해상도를 낮춘다. o.zoom, o.y: 확대와 중심 높이. o.mark: 색으로 표시할 근육 부위
