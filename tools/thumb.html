@@ -2,9 +2,9 @@
 <!-- 공유 썸네일(og.jpg, 1200x630)을 그리는 페이지. 이 크기의 창에서 열어 화면을 저장한다. 카카오톡이 위아래를 잘라도 되게 글은 가운데에 둔다. -->
 <html lang="ko"><meta charset="utf-8"><link rel="stylesheet" href="../style.css">
 <style>body{width:1200px;height:630px;overflow:hidden;position:relative;background:radial-gradient(ellipse 60% 90% at 72% 50%,#f4f5f3,#d9dbd8)}
-.t{position:absolute;left:72px;top:150px}.t div{display:flex;align-items:center;gap:16px;font-size:34px;font-weight:800;letter-spacing:-.04em}h1{font-size:88px;line-height:1.14;letter-spacing:-.055em;font-weight:800;margin-top:26px}h1 em{font-style:normal;color:var(--hot)}
+.t{position:absolute;left:72px;top:150px}.t div{display:flex;align-items:center;font-size:40px;font-weight:800;letter-spacing:-.04em}h1{font-size:88px;line-height:1.14;letter-spacing:-.055em;font-weight:800;margin-top:26px}h1 em{font-style:normal;color:var(--hot)}
 canvas{position:absolute;top:18px;width:310px;height:594px}#a{left:596px}#b{left:876px}svg{position:absolute;left:868px;top:290px;width:52px;stroke:var(--hot);stroke-width:5;fill:none;stroke-linecap:round;stroke-linejoin:round}</style>
-<div class="t"><div><img src="../icon.svg" width="68" alt="">운동 가성비</div><h1><em>얼마</em>를 쓰면,<br><em>얼마</em>나 변할까</h1></div>
+<div class="t"><div>운동 가성비</div><h1><em>얼마</em>를 쓰면,<br><em>얼마</em>나 변할까</h1></div>
 <canvas id="a"></canvas><canvas id="b"></canvas><svg viewBox="0 0 52 40"><path d="M4 20h42M31 6l15 14-15 14"/></svg>
 <script src="../js/data.js"></script><script src="../js/engine.js"></script><script src="../js/body.js"></script><script src="../js/human.js"></script><script src="../js/avatar.js"></script>
 <script>const m=(f,l,mus)=>Body.build({sex:'M',h:173,f,l,vol:{up:0,belly:0,low:0,mus:mus||{},trim:0}});

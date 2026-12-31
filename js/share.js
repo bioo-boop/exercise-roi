@@ -1,16 +1,14 @@
 // 결과를 사진 한 장으로 만들어 공유한다. 휴대폰의 공유 창에서 카카오톡을 고르면 사진이 그대로 간다.
 const Share = (() => {
   // 카카오톡은 주소마다 미리보기를 기억한다. 썸네일(og.jpg)을 바꾸면 s 숫자를 올려 새로 읽게 한다
-  const LINK = 'https://bioo-boop.github.io/exercise-roi/?s=2', W = 1080, H = 1350, FONT = '"Pretendard Variable","Pretendard","Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",sans-serif';
+  const LINK = 'https://bioo-boop.github.io/exercise-roi/?s=3', W = 1080, H = 1350, FONT = '"Pretendard Variable","Pretendard","Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",sans-serif';
   const INK = '#15171a', SUB = '#5d625f', HOT = '#e8461a', LINE = '#c3c7c2';
-  const logo = new Image(); logo.src = 'icon.png?v=24';
   // r: { title, fat, plan, pay, stats: [[이름, 값]], before, after, term }
   function card(r) {
     const c = document.createElement('canvas'), g = c.getContext('2d'); c.width = W; c.height = H;
     const text = (s, x, y, size, weight, color, align = 'left', max = W - 144) => { g.textAlign = align; g.fillStyle = color; do { g.font = `${weight} ${size}px ${FONT}`; size -= 2; } while (g.measureText(s).width > max && size > 20); g.fillText(s, x, y); };
     const bg = g.createRadialGradient(W / 2, 560, 80, W / 2, 560, 900); bg.addColorStop(0, '#f2f3f1'); bg.addColorStop(1, '#dcdedb'); g.fillStyle = bg; g.fillRect(0, 0, W, H);
-    if (logo.complete && logo.naturalWidth) { g.save(); g.beginPath(); g.roundRect ? g.roundRect(72, 60, 64, 64, 15) : g.rect(72, 60, 64, 64); g.clip(); g.drawImage(logo, 72, 60, 64, 64); g.restore(); }
-    text('운동 가성비', 154, 105, 36, 800, INK);
+    text('운동 가성비', 72, 108, 40, 800, INK);
     text(r.title, 72, 228, 88, 800, INK); g.font = `500 30px ${FONT}`;
     if (g.measureText(r.plan).width <= W - 144) text(r.plan, 72, 286, 34, 500, SUB);
     else { const p = r.plan.split(', '), n = Math.ceil(p.length / 2); text(p.slice(0, n).join(', ') + ',', 72, 276, 30, 500, SUB); text(p.slice(n).join(', '), 72, 314, 30, 500, SUB); }   // 길면 두 줄로
