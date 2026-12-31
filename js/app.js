@@ -176,7 +176,7 @@
     let prev = 0, slow = 0; const t0 = performance.now(), step = now => { const t = Math.min(1, Math.max(0, (now - t0) / ms)); if (prev) slow = now - prev > 40 ? slow + 1 : 0; prev = now; if (slow > 5) { Avatar.quality = .6; slow = -999; } frame(t); if (t < 1) raf = requestAnimationFrame(step); else { hold = setTimeout(() => { if (at === 'play') finish(); }, 700); } };
     clearTimeout(hold); raf = requestAnimationFrame(step);
   }
-  $('done').onclick = play; $('again').onclick = play; $('skip').onclick = () => { clearTimeout(hold); finish(); }; $('other').onclick = () => show('plan');
+  $('done').onclick = () => { Count.tried(); play(); }; $('again').onclick = play; $('skip').onclick = () => { clearTimeout(hold); finish(); }; $('other').onclick = () => show('plan');
 
   // ---- 5. 결과 ----
   function endLine(df, dl, dw) {
@@ -236,6 +236,19 @@
     const [f0, f1] = span('f'), [l0, l1] = span('l'); $('range').textContent = `사람마다 달라서, 체지방은 ${sg(f1)}에서 ${sg(f0)} 사이, 근육 등은 ${sg(l0)}에서 ${sg(l1)} 사이로 볼 수 있어요. 위 숫자는 보통으로 지켰을 때예요.`;
     drawPair();
   }
+  // 공유: 먼저 사진을 만들어 보여주고, 누르면 휴대폰 공유 창을 연다(누른 바로 그때 열어야 해서 미리 만든다)
+  let photo = null;
+  const lead = () => { const a = R.mid[0], q = R.mid[day(S.term)], f = q.f - a.f, w = q.w - a.w; return Math.abs(f) >= .05 ? ['체지방', sg(f)] : ['몸무게', sg(w)]; };
+  $('share').onclick = async () => {
+    const a = R.mid[0], q = R.mid[day(S.term)], t = termName(S.term), pay = Engine.cost(S.items, ATT, S.term).total + penSpent(); photo = null; drawPair();
+    const c = Share.card({ title: `${t} 뒤, ${lead().join(' ')}`, plan: planName(), pay: pay ? won(pay) : '0원', term: t, before: $('before'), after: $('after'), stats: [['몸무게', sg(q.w - a.w)], ['근육 등', sg(q.l - a.l)]] });
+    $('shareMsg').textContent = ''; $('sendPhoto').disabled = true; $('sheet').showModal(); photo = await Share.blob(c); if ($('shot').src) URL.revokeObjectURL($('shot').src); $('shot').src = URL.createObjectURL(photo); $('sendPhoto').disabled = false;
+  };
+  const told = { saved: '사진을 저장했어요. 카카오톡에서 사진으로 보내주세요.', copied: '글과 주소를 복사했어요. 카카오톡에 붙여넣어 주세요.', fail: '여기서는 바로 보낼 수 없어요. 위 사진을 길게 눌러 저장해 주세요.' };
+  const sending = go => async () => { const r = await go(); $('shareMsg').textContent = told[r] || ''; if (r !== 'cancel' && r !== 'fail') Count.shared(); };
+  $('sendPhoto').onclick = sending(() => Share.photo(photo));
+  $('sendLink').onclick = sending(() => Share.link(`${planName()}, ${termName(S.term)} 뒤 ${lead().join(' ')}!`));
+  $('closeSheet').onclick = () => $('sheet').close(); $('sheet').onclick = e => { if (e.target === $('sheet')) $('sheet').close(); };
   spinnable($('before'), drawPair); spinnable($('after'), drawPair);
 
   addEventListener('resize', () => paint({ pick: drawPick, body: drawMe, end: drawPair }[at] || (() => {})));

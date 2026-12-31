@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>시도 횟수 · 운동 가성비</title>
+<link rel="icon" href="icon.svg?v=24" type="image/svg+xml">
+<link rel="stylesheet" href="style.css?v=24">
+<style>
+main{max-width:520px;margin:auto;padding:28px 24px 40px}h1{font-size:26px;letter-spacing:-.04em}
+.big{font-size:72px;line-height:1.1;font-weight:800;letter-spacing:-.05em;color:var(--hot);font-variant-numeric:tabular-nums;margin-top:14px}
+.three{display:grid;grid-template-columns:repeat(3,1fr);border-block:1px solid var(--line);margin-top:20px;padding:14px 0;color:var(--sub);font-size:14px}.three b{display:block;font-size:24px;color:var(--ink);font-variant-numeric:tabular-nums}
+li{display:grid;grid-template-columns:64px 1fr 48px;gap:10px;align-items:center;padding:7px 0;font-size:15px;font-variant-numeric:tabular-nums}ul{list-style:none;margin:0;padding:0}li i{display:block;height:14px;border-radius:0 4px 4px 0;background:var(--ink);transform-origin:left}li b{text-align:right}
+label{display:flex;gap:10px;align-items:center;margin-top:26px;padding:10px 0;font-weight:600}input{width:22px;height:22px;accent-color:var(--ink)}.fine{text-align:left}
+</style>
+</head>
+<body>
+<main>
+  <h1>사람들이 해본 횟수</h1>
+  <p class="big" id="tries">…</p>
+  <div class="three"><div>오늘<b id="today">…</b></div><div>해본 기기<b id="people">…</b></div><div>공유 누름<b id="shares">…</b></div></div>
+  <h2>최근 7일</h2><ul id="week"></ul>
+  <label><input type="checkbox" id="skip">이 기기에서 한 것은 세지 않기</label>
+  <p class="fine">'완료'를 누를 때마다 1번이에요. 기기 수는 어림값이라, 같은 사람이 다른 폰이나 브라우저로 열면 또 세요. 날짜는 한국 시간이에요.</p>
+</main>
+<script src="js/count.js?v=24"></script>
+<script>
+const $ = id => document.getElementById(id), n = v => v === null ? '–' : v.toLocaleString('ko'), read = k => Count.read(k).catch(() => null);
+$('skip').checked = Count.skipped(); $('skip').onchange = e => Count.skip(e.target.checked);
+(async () => {
+  const [tries, people, shares, ...days] = await Promise.all(['tries', 'people', 'shares', ...Array.from({ length: 7 }, (_, i) => Count.dayKey(i))].map(read)), top = Math.max(1, ...days);
+  $('tries').textContent = tries === null ? '불러오지 못했어요' : n(tries) + '번'; if (tries === null) $('tries').style.fontSize = '28px';
+  $('today').textContent = n(days[0]); $('people').textContent = n(people); $('shares').textContent = n(shares);
+  $('week').innerHTML = days.map((v, i) => `<li><span>${i ? Count.dayKey(i).slice(9).split('-').map(Number).join('/') : '오늘'}</span><i style="transform:scaleX(${(v || 0) / top})"></i><b>${n(v)}</b></li>`).join('');
+})();
+</script>
+</body>
+</html>
