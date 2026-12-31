@@ -36,23 +36,9 @@
 
 ## 내 컴퓨터에서 열기
 
-HTML, CSS, JavaScript만 썼고 따로 설치할 라이브러리가 없습니다. Python이 있다면 저장소 폴더에서 아래 명령을 실행하고 `http://localhost:8000`을 엽니다.
+설치할 것 없이 저장소 폴더에서 `python -m http.server 8000`을 실행하고 `http://localhost:8000`을 엽니다.
 
-```
-python -m http.server 8000
-```
-
-계산 검사는 `http://localhost:8000/test.html`에서 볼 수 있습니다.
-
-| 파일 | 내용 |
-|---|---|
-| `js/data.js` | 운동 특성, 가격, 식단, 마운자로 값. 가격은 여기만 고치면 됩니다 |
-| `js/engine.js` | 몸의 변화와 비용 계산 |
-| `js/body.js`, `js/avatar.js`, `js/human.js` | 체형 계산과 사람 그리기 |
-| `js/stick.js`, `js/icons.js` | 운동하는 졸라맨과 운동 아이콘 |
-| `js/share.js`, `js/count.js` | 결과 공유와 횟수 세기 |
-| `js/app.js` | 화면과 버튼 |
-| `tools/` | 사람 데이터, 로고, 공유 썸네일을 만드는 파일 |
+가격은 `js/data.js`, 계산은 `js/engine.js`에 있습니다.
 
 ## 사용한 자료
 
