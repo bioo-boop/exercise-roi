@@ -44,3 +44,4 @@ h2{font-size:22px;font-weight:800;letter-spacing:-.04em;margin:34px 0 12px}#s-pl
 details{margin:26px 0 30px;font-size:14px;color:#444946}details p{margin-top:10px}summary{cursor:pointer;padding:10px 0;font-size:15px;font-weight:600;color:var(--ink)}a{color:inherit;text-underline-offset:3px}.nogl{padding:20px;text-align:center}
 @media(max-height:690px){#t-size,#t-shape{height:164px;margin-bottom:8px}input[type=range]{height:36px}input[type=range]::-webkit-slider-runnable-track{height:36px}input[type=range]::-webkit-slider-thumb{height:28px;margin-top:4px}.head h1{font-size:29px}.go,.sub{height:52px}.panel{padding-bottom:12px}}
 @media(max-width:350px){.dial{grid-template-columns:48px 64px 32px 1fr 32px}.dial b{font-size:22px}.cards svg{width:36px;height:36px}}
+.bill strong.long,.live strong.long{font-size:clamp(24px,8.8vw,42px)}

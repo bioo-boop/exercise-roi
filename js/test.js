@@ -28,6 +28,11 @@
   near('36주 뒤 끊고 52주, 남은 감량 비율', pen(15, 36, 616) / pen(15, 36, 252), .47, .03);
   near('5mg 펜 12개 비용', Engine.penCost(5, 12), 297000 + 391000 * 2, 1);
   { const m = P('M', 30, 173, 72.5), r = Engine.medicate(Engine.simulate(m, [], 350, 1), m, 15, 104); near('마운자로 하한 BMI 20 이상', Math.min(...r.map(q => Engine.bmi(q.w, 173))), 20, .05); }
+  // 저체중 근처: 노력을 더했을 때 지방이 덜 빠지지 않고, 체지방률이 지나치게 내려가지 않는다
+  { let less = 0, low = 99, n = 0; const plans = [[], [it('run', { level: 1.5 })], [it('gym', { level: 1.5 })], [it('run', { week: 7, level: 1.5 }), it('gym', { week: 7, level: 1.5 })]];
+    for (const [sex, h] of [['M', 173], ['F', 161]]) for (const b of [24, 25, 27, 31, 40]) for (const mg of [0, 5, 15]) { const p = P(sex, 30, h, b * (h / 100) ** 2); for (const k of [0, 250, 500, 750]) { const F = plans.map(x => { let q = Engine.simulate(p, x, k, .9, 'mid', 365); if (mg) q = Engine.medicate(q, p, mg, 99); low = Math.min(low, q[365].f / (q[365].f + q[365].l) * 100 - (sex === 'M' ? 8 : 16)); return q[365].f; }); n++; for (const i of [1, 2]) less = Math.max(less, F[i] - F[0], F[3] - F[i]); } }
+    near(`운동을 더했을 때 지방이 덜 빠진 최대 kg(${n}가지)`, less, 0, .3); near('체지방률 하한보다 얼마나 위인지', Math.min(low, 0), 0, .1); }
+  const cm = v => Avatar.girth(Body.build({ sex: 'M', h: 173, f: 16.5, l: 58.5, vol: { up: 0, belly: v, low: 0 } })); near('배 막대를 올리면 허리가 굵어짐', Math.sign(cm(1) - cm(0)) + Math.sign(cm(0) - cm(-1)), 2, 0);
   // 그려지는 몸의 부피가 체중과 맞는지
   let wm = 0; for (const [sex, h, w, bf] of [['M', 174, 56, 11], ['M', 174, 80, 27], ['M', 174, 115, 38], ['F', 162, 46, 21], ['F', 162, 62, 34], ['F', 162, 90, 44], ['F', 161, 125, 49], ['M', 173, 135, 38]]) for (const v of [0, 1, -1]) wm = Math.max(wm, Math.abs(Avatar.solve({ sex, h, f: w * bf / 100, l: w * (1 - bf / 100), vol: { up: v, belly: -v, low: v } }).err));
   for (const mus of [DATA.grow.gym, DATA.grow.swim, DATA.grow.cycle]) for (const trim of [.5, -.3]) wm = Math.max(wm, Math.abs(Avatar.solve({ sex: 'F', h: 162, f: 18, l: 42, vol: { up: 0, belly: 0, low: 0, mus, trim } }).err));
@@ -41,9 +46,10 @@
   }
   near(`부피 최대 오차 % (${at})`, worst * 100, 0, 1);
   const B = (sex, h, w, bf) => Body.build({ sex, h, f: w * bf / 100, l: w * (1 - bf / 100) });
-  const w1 = B('M', 174, 80, 26.2).waist, w2 = Body.build({ sex: 'M', h: 174, f: 80 * .262 - 1.7, l: 80 * .738 - .9 }).waist;
+  const G = b => Avatar.girth(b);
+  const w1 = G(B('M', 174, 80, 26.2)), w2 = G(Body.build({ sex: 'M', h: 174, f: 80 * .262 - 1.7, l: 80 * .738 - .9 }));
   out.push(`참고  남 174/80 허리 ${w1.toFixed(1)}cm, 러닝 1년 뒤 ${w2.toFixed(1)}cm → 1kg당 ${((w1 - w2) / 2.6).toFixed(2)}cm (연구 1.08)`);
-  out.push(`참고  허리: 남 174/65 ${B('M', 174, 65, 17).waist.toFixed(0)}, 남 174/110 ${B('M', 174, 110, 36).waist.toFixed(0)}, 여 162/52 ${B('F', 162, 52, 27).waist.toFixed(0)}, 여 162/62 ${B('F', 162, 62, 34).waist.toFixed(0)}, 여 162/90 ${B('F', 162, 90, 44).waist.toFixed(0)}`);
+  out.push(`참고  허리: 남 174/65 ${G(B('M', 174, 65, 17)).toFixed(0)}, 남 174/110 ${G(B('M', 174, 110, 36)).toFixed(0)}, 여 162/52 ${G(B('F', 162, 52, 27)).toFixed(0)}, 여 162/62 ${G(B('F', 162, 62, 34)).toFixed(0)}, 여 162/90 ${G(B('F', 162, 90, 44)).toFixed(0)}`);
   document.getElementById('o').textContent = (bad ? `실패 ${bad}건\n` : '모두 통과\n') + out.join('\n');
   const g = document.getElementById('g');
   const list = [['M', 174, 56, 11], ['M', 174, 70, 20], ['M', 174, 80, 12], ['M', 174, 80, 26], ['M', 174, 110, 37], ['F', 162, 48, 21], ['F', 162, 56, 28], ['F', 162, 62, 22], ['F', 162, 62, 34], ['F', 162, 90, 44]];

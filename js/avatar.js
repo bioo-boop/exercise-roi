@@ -35,7 +35,7 @@ const Avatar = (() => {
   })();
   // 운동으로 근육이 붙는 부위. 표면을 바깥으로 미는 양
   const GROW = (() => {
-    const o = { shoulder: [], back: [], chest: [], arm: [], glute: [], thigh: [], calf: [], core: [] }, add = (k, i, v) => { if (abs(v) > .002) o[k].push([i, v * 1.5]); };
+    const o = { shoulder: [], back: [], chest: [], arm: [], glute: [], thigh: [], calf: [], core: [] }, add = (k, i, v) => { if (abs(v) > .002) o[k].push([i, v]); };
     for (let i = 0; i < N; i++) {
       const x = abs(REST[i * 3]), y = REST[i * 3 + 1], z = REST[i * 3 + 2], leg = ss(2.5, 2.2, x);
       add('shoulder', i, .19 * G(x - 1.65, .5) * G(y - 4.85, .5)); add('arm', i, .12 * ss(1.75, 2.1, x) * ss(2.4, 3.2, y) * ss(5.1, 4.6, y));
@@ -112,6 +112,15 @@ const Avatar = (() => {
     for (let k = 0; k < 6 && abs(f1) > want * .0015; k++) { const w2 = clamp(w1 - f1 * (w1 - w0) / (f1 - f0 || 1e-9), -1.7, 2.1); w0 = w1; f0 = f1; w1 = w2; f1 = at(w1); }
     let s = 1, v = f1; for (let k = 0; k < 4 && abs(v) > want * .002; k++) { s *= sqrt(want / (v + want)); v = measure(morph(o.sex, m, w1, o.vol, tmpP, tmpN, s, c)).v - want; }
     return { sex: o.sex, m, w: w1, s, c, vol: o.vol, err: v / want };
+  }
+  // 그려지는 몸의 허리둘레(cm). 허리 높이에서 몸통을 자른 단면을 줄자로 감싼 길이다
+  const cutAt = Y => { const o = new Map(); for (let q = RG.body[0]; q < nBody; q += 3) for (const [i, j] of [[0, 1], [1, 2], [2, 0]]) { const a = IDX[q + i], b = IDX[q + j], ya = REST[a * 3 + 1] - Y, yb = REST[b * 3 + 1] - Y; if (ya * yb < 0 && abs(REST[a * 3]) < 2.2) o.set(min(a, b) * 65536 + max(a, b), [a * 3, b * 3, ya / (ya - yb)]); } return [...o.values()]; };
+  const CUTS = {}, waists = new WeakMap();
+  function girth(B, Y = 2.4) {                   // 2.4: 갈비뼈와 골반 사이의 가장 잘록한 높이
+    if (waists.has(B)) return waists.get(B);
+    const k = coef(B), P = morph(k.sex, k.m, k.w, k.vol, tmpP, tmpN, k.s, k.c), h = measure(P).h, pts = (CUTS[Y] || (CUTS[Y] = cutAt(Y))).map(([a, b, t]) => [P[a] + (P[b] - P[a]) * t, P[a + 2] + (P[b + 2] - P[a + 2]) * t]).sort((p, q) => p[0] - q[0] || p[1] - q[1]);
+    const half = l => { const o = []; for (const p of l) { while (o.length > 1 && (o[o.length - 1][0] - o[o.length - 2][0]) * (p[1] - o[o.length - 2][1]) - (o[o.length - 1][1] - o[o.length - 2][1]) * (p[0] - o[o.length - 2][0]) <= 0) o.pop(); o.push(p); } return o; }, hull = [...half(pts), ...half(pts.reverse()).slice(1)];
+    let s = 0; for (let i = 1; i < hull.length; i++) s += hypot(hull[i][0] - hull[i - 1][0], hull[i][1] - hull[i - 1][1]); s *= B.o.h / h; waists.set(B, s); return s;
   }
   const shapes = new WeakMap(), coef = B => { let c = B.k || shapes.get(B); if (!c) shapes.set(B, c = solve(B.o)); return c; };
   // 두 몸 사이의 중간 몸(애니메이션용: 부피 계산을 되풀이하지 않는다)
@@ -355,6 +364,6 @@ void main(){
     const gy = H / 2 + (cy + .002) * S; for (const [rx, ry, al] of [[.20, .030, .16], [.12, .016, .30]]) { g2.save(); g2.translate(W / 2, gy); g2.scale(rx * S, ry * S); const gr = g2.createRadialGradient(0, 0, 0, 0, 0, 1); gr.addColorStop(0, `rgba(30,24,20,${al})`); gr.addColorStop(1, 'rgba(30,24,20,0)'); g2.fillStyle = gr; g2.fillRect(-1, -1, 2, 2); g2.restore(); }
     g2.drawImage(cvs, 0, 0); g2.restore();
   }
-  const api = { draw, coef, between, solve, quality: 1 };   // quality: 느린 기기에서 움직이는 동안의 해상도 배율
+  const api = { draw, coef, girth, between, solve, quality: 1 };   // quality: 느린 기기에서 움직이는 동안의 해상도 배율
   return api;
 })();

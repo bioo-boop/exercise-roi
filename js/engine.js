@@ -27,8 +27,9 @@ const Engine = (() => {
   const met = (e, v) => { const i = Math.min(1, Math.floor(v)); return e.met[i] + (e.met[i + 1] - e.met[i]) * (v - i); };   // 강도 0 낮음, 1 보통, 2 높음. 사이 값은 잇는다
   const ageFactor = a => clamp(1 - 0.5 * (a - 40) / 25, 0.5, 1);
 
+  const MIN_BF = { M: .08, F: .16 };                      // 일반인이 이 아래로 내려간다고는 보지 않는다
   // person {sex, age, h, w, bf}, items [{id, week, min, level}], dietKcal, attendance 0~1
-  // 반환: 날짜별 {w, f, l, m}
+  // 반환: 날짜별 {w, f, l, m, water, keep: 제지방 손실을 줄인 비율, stop: 너무 마르지 않게 감량을 멈췄는지}
   function simulate(person, items, dietKcal, attendance, scenario = 'mid', days = 731) {
     const { sex, age, h, w } = person, sc = SCENARIOS[scenario];
     const att = clamp(attendance * sc.att, 0, 1);
@@ -39,7 +40,7 @@ const Engine = (() => {
     const mMax = 0.062 * Math.min(L, (sex === 'M' ? 20 : 16.5) * (h / 100) ** 2) * ageFactor(age) * sc.mus;
     const floor = Math.min(ei0, Math.max(sex === 'M' ? 1500 : 1200, rmr));
     const wMin = 18.5 * (h / 100) ** 2;
-    let stim = 0, perKg = 0;
+    const lean = Math.min(MIN_BF[sex], person.bf / 100); let stim = 0, perKg = 0, stop = false;
     for (const it of items) {
       const e = DATA.exercises[it.id];
       stim += it.week * att * e.hyper;
@@ -47,24 +48,27 @@ const Engine = (() => {
       perKg += (x ? lift * (1 - x.part) + (met(x, it.level) - 1) * x.part : lift) * it.min / 60 * it.week * att;
     }
     const fq = stim > 0 ? freqEffect(stim) : 0;
-    const out = [{ w, f: F, l: L, m: 0, water: 0 }];
+    const out = [{ w, f: F, l: L, m: 0, water: 0, keep: 0, stop }];
     for (let d = 1; d <= days; d++) {
       const W = F + L;
       const burn = saturate(perKg * W, W) * (1 - sc.comp * (1 - Math.exp(-d / COMP_DAYS))) / 7;   // 보상(식욕·활동 감소)은 첫날부터가 아니라 몇 달에 걸쳐 커진다
-      const cut = W > wMin ? Math.min(1000, dietKcal * dietScale(bmi(W, h))) * sc.diet * (0.5 + 0.5 * Math.exp(-d / 182)) : 0;
+      const cut = W > wMin && !stop ? Math.min(1000, dietKcal * dietScale(bmi(W, h))) * sc.diet * (0.5 + 0.5 * Math.exp(-d / 182)) : 0;
       const ei = Math.max(floor, ei0 - cut), dei = ei - ei0;
       AT += (B_AT * dei - AT) / T_AT;
       const dM = (mMax * fq * Math.max(0, 1 + dei / 500) - M) / 140;
       const ee = K + GF * F + GL * (L - M) + act * (W - M) + burn + TEF * ei + AT;
       let p = C / (C + F), bal = ei - ee;
-      if (bal < 0) p *= 1 - Math.max(0.5 * Math.min(1, fq), 0.4 * Math.min(1, perKg * W / 1000));   // 근력 운동은 절반까지, 유산소는 40%까지 제지방 손실을 줄인다
-      if (bal < 0 && W <= wMin) bal = 0;                  // 저체중 아래로는 예측하지 않음
+      const keep = Math.max(0.5 * Math.min(1, fq), 0.4 * Math.min(1, perKg * W / 1000));
+      if (bal < 0) p *= 1 - keep;   // 근력 운동은 절반까지, 유산소는 40%까지 제지방 손실을 줄인다
+      if (stop || bal < 0 && W <= wMin) bal = 0;          // 저체중이나 지나치게 낮은 체지방률 아래로는 예측하지 않는다. 멈춘 뒤에는 몸무게를 지킬 만큼 먹는다고 본다
       bal /= 1 + DF * (1 - p) / RF + DL * p / RL;
       F = Math.max(0.03 * W, F + (1 - p) * bal / RF);
       L += p * bal / RL + dM; M += dM;
+      if (!stop && bal < 0 && (w > wMin && F + L <= wMin || F <= lean * (F + L) && bal < -5)) stop = true;
+      else if (stop) F = Math.max(lean * W, F - Math.max(0, dM));   // 몸무게는 그대로, 붙는 근육만큼 지방이 준다
       H += (Math.min(1.5, -dei * .0025) - H) / 7;
       const water = Math.max(0, Math.min(H, F + L - wMin));
-      out.push({ w: F + L - water, f: F, l: L, m: M, water });
+      out.push({ w: F + L - water, f: F, l: L, m: M, water, keep, stop });
     }
     return out;
   }
@@ -86,14 +90,18 @@ const Engine = (() => {
   // 마운자로: 주 1회 펜 1개. 4주마다 한 단계씩 올려 목표 용량까지 간다. week는 0부터
   const penDose = (mg, week) => { const D = DATA.pen.doses; return D[Math.min(D.findIndex(d => d.mg === mg), Math.floor(week / 4))]; };
   const penCost = (mg, pens) => { let c = 0; for (let i = 0; i < pens; i++) c += penDose(mg, i).box / 4; return c; };
-  // 운동·식단 결과에 약의 추가 감량을 곱해 얹는다. 준 체중의 75%는 지방, 25%는 제지방(SURMOUNT-1 DXA).
+  // 운동·식단 결과에 약의 추가 감량을 곱해 얹는다. 지방과 제지방은 Forbes 식으로 나눠, 마를수록 지방 비율이 낮다.
+  // 상수 12는 SURMOUNT-1 DXA(평균 BMI 38에서 지방 75%)에 맞췄다.
   // 끊으면 1년에 감량분의 절반 남짓이 돌아온다(SURMOUNT-4)
   function medicate(res, person, mg, pens, scenario = 'mid') {
-    const k = { low: .65, mid: 1, high: 1.3 }[scenario], w0 = person.w, floor = 20 * (person.h / 100) ** 2, life = DATA.pen.life; let x = 0, y = 0;   // x: 약의 몫, y: 임상에 포함된 생활 관리의 몫
+    const k = { low: .65, mid: 1, high: 1.3 }[scenario], w0 = person.w, floor = 20 * (person.h / 100) ** 2, life = DATA.pen.life, lean = Math.min(MIN_BF[person.sex], person.bf / 100); let x = 0, y = 0;   // x: 약의 몫, y: 임상에 포함된 생활 관리의 몫
     return res.map((r, d) => {
       if (d) { const wk = Math.floor((d - 1) / 7), on = wk < pens; y += on ? (life * 1.025 * k - y) / (16 * 7) : -y / (69 * 7); x += on ? (penDose(mg, wk).loss * 1.025 * k - x) / (16 * 7) : -x / (69 * 7); }
-      const kg = Math.max(0, Math.min(r.w * x + w0 * Math.max(0, y - Math.max(0, 1 - r.w / w0)), r.w - floor)), f = Math.max(.05 * r.w, r.f - .75 * kg), l = r.l - .25 * kg;
-      return { w: f + l - r.water, f, l, m: r.m, water: r.water };
+      const want = Math.max(0, r.w * x + w0 * Math.max(0, y - Math.max(0, 1 - r.w / w0))), cap = Math.max(0, r.w - floor), c = 12 * (1 - r.keep), W = r.f + r.l;
+      const lost = f => r.f - f + c * Math.log(r.f / f), ok = f => lost(f) <= Math.min(want, cap) && f >= lean * (W - lost(f));
+      let lo = r.f * .02, f = r.f; for (let i = 0; i < 24; i++) { const mid = (lo + f) / 2; if (ok(mid)) f = mid; else lo = mid; }
+      const kg = lost(f), l = W - kg - f;
+      return { w: W - kg - r.water, f, l, m: r.m, water: r.water, keep: r.keep, stop: r.stop || want - kg > .1 };
     });
   }
   return { simulate, medicate, penDose, penCost, cost, estimateBF, bmi, clamp, SCENARIOS };
