@@ -8,6 +8,7 @@ const DATA = {
     gym:      { name: '헬스',        met: [3.0, 3.5, 6.0], active: 1,    hyper: 1, mix: { part: 1 / 3, met: [4.0, 5.5, 8.0] },   cardio: 1, flex: 0, week: 3, min: 60,  travel: 0, note: '근육을 늘리는 데 가장 유리' },
     pt:       { name: 'PT',          met: [3.0, 3.5, 6.0], active: 1,    hyper: 1, mix: { part: 1 / 4, met: [4.0, 5.5, 8.0] },   cardio: 1, flex: 0, week: 2, min: 60,  travel: 0, note: '자세를 배우고 꾸준히 나가기 좋음. 비용이 큼' },
     crossfit: { name: '크로스핏',    met: [5.0, 7.0, 7.5], active: 0.75,  hyper: 0.7, cardio: 2, flex: 1, week: 3, min: 60,  travel: 0, note: '근력과 체력을 함께. 초보자는 부상 주의' },
+    body:     { name: '맨몸운동', eg: '홈트, 푸시업, 스쿼트', met: [2.8, 3.8, 7.5], active: 0.85, hyper: 0.6, cardio: 1, flex: 0, week: 3, min: 60, travel: 0, note: '집에서 무료로. 무게를 늘리기 어려워 근육은 헬스보다 덜 붙음' },
     swim:     { name: '수영',        met: [4.6, 5.8, 8.0], active: 0.8,  hyper: 0,   cardio: 2, flex: 1, week: 3, min: 60,  travel: 0, note: '관절 부담이 적은 전신 유산소' },
     run:      { name: '러닝',        met: [7.5, 8.5, 9.3], active: 1,    hyper: 0,   cardio: 2, flex: 0, week: 3, min: 60,  travel: 0, note: '돈과 시간 대비 감량 효율이 높음. 무릎·날씨 영향' },
     cycle:    { name: '사이클(야외)', met: [4.0, 6.8, 8.0], active: 0.9,  hyper: 0,   cardio: 2, flex: 0, week: 2, min: 60,  travel: 0, note: '자전거 구입비가 큼. 날씨 영향' },
@@ -26,7 +27,7 @@ const DATA = {
   parts: { shoulder: '어깨', back: '등', chest: '가슴', arm: '팔', glute: '엉덩이', thigh: '허벅지', calf: '종아리', core: '배' },
   grow: {
     gym: { shoulder: .9, chest: .9, back: .8, arm: .8, thigh: .8, glute: .7 }, pt: { shoulder: .8, back: .9, glute: .9, thigh: .8, chest: .7, arm: .7 },
-    crossfit: { thigh: 1, glute: .9, shoulder: .9, back: .7, arm: .5 }, swim: { back: 1, shoulder: .9, arm: .6, chest: .4 },
+    crossfit: { thigh: 1, glute: .9, shoulder: .9, back: .7, arm: .5 }, body: { chest: .8, thigh: .8, glute: .7, core: .5, arm: .5, shoulder: .4 }, swim: { back: 1, shoulder: .9, arm: .6, chest: .4 },
     run: { calf: .8, thigh: .6, glute: .5 }, cycle: { thigh: 1, glute: .7, calf: .5 }, bike: { thigh: 1, glute: .6, calf: .4 },
     hike: { glute: .9, thigh: .8, calf: .8 }, walk: { calf: .4, glute: .3 }, pilates: { core: .8, glute: .5 }, yoga: { core: .5, shoulder: .4 }, stretch: {},
     badminton: { calf: .7, thigh: .6, shoulder: .5, arm: .4 }, tennis: { shoulder: .7, arm: .6, thigh: .6, calf: .5 }, dance: { calf: .7, thigh: .7, glute: .6, core: .3 }, etc: {},
@@ -37,6 +38,7 @@ const DATA = {
   prices: {
     gym: { initial: 0, monthly: 63000, per: 0 },        pt: { initial: 0, monthly: 0, per: 60000 },
     crossfit: { initial: 0, monthly: 200000, per: 0 },  swim: { initial: 60000, monthly: 60000, per: 0, by: 1 },
+    body: { initial: 0, monthly: 0, per: 0 },
     run: { initial: 130000, monthly: 11000, per: 0 },   cycle: { initial: 700000, monthly: 15000, per: 0 },
     bike: { initial: 250000, monthly: 0, per: 0 },      hike: { initial: 200000, monthly: 20000, per: 0 },
     walk: { initial: 0, monthly: 8000, per: 0 },        pilates: { initial: 0, monthly: 130000, per: 0, by: 1 },
