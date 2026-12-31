@@ -1,6 +1,6 @@
 (() => {
   const $ = id => document.getElementById(id), all = (q, r = document) => [...r.querySelectorAll(q)], KEY = 'exercise-roi-v2', ATT = .9, LEVEL = 1.5;   // 조금 열심히 하는 사람 기준: 계획의 90% 출석, 강도는 보통과 높음의 중간
-  const TERMS = [[1, '1개월'], [3, '3개월'], [6, '6개월'], [12, '1년'], [24, '2년']];
+  const TERMS = [[3, '3개월'], [6, '6개월'], [12, '1년'], [24, '2년']];
   const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const PRICED = '2026-12-31';                   // 기본 가격을 고친 날. 저장된 옛 기본 가격을 새 값으로 바꿀 때 쓴다
   const monthlyFor = (id, week) => { const p = DATA.prices[id]; return p.by ? Math.round(p.monthly * (week / DATA.exercises[id].week) ** p.by / 1000) * 1000 : p.monthly; };
@@ -8,6 +8,7 @@
   const DEF = { M: { h: 173, w: 75 }, F: { h: 161, w: 58 } };
   let S = { sex: null, age: 30, h: 173, w: 75, bfOff: 0, vol: { up: 0, belly: 0, low: 0 }, items: [], diet: 0, term: 12, pen: 0, pens: null };   // pen: 마운자로 목표 용량(mg), pens: 맞을 펜 수(null이면 기간 내내)
   try { S = { ...S, ...JSON.parse(localStorage.getItem(KEY)) }; } catch (e) { /* 저장값이 없거나 깨지면 기본값 */ }
+  if (!TERMS.some(t => t[0] === S.term)) S.term = TERMS[0][0];   // 없어진 기간이 저장돼 있으면 가장 짧은 기간으로
   if (S.priced !== PRICED) { for (const it of S.items) Object.assign(it, DATA.prices[it.id], { monthly: monthlyFor(it.id, it.week) }); S.priced = PRICED; }
   S.items = S.items.filter(i => DATA.exercises[i.id]).map(i => ({ ...i, min: 60, travel: 0, level: LEVEL }));
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { /* 저장할 수 없는 환경 */ } };
@@ -151,7 +152,7 @@
       const d = t * last, i = Math.min(last - 1, d | 0), k = d - i, q = {}; for (const n of ['w', 'f', 'l']) q[n] = res[i][n] + (res[i + 1][n] - res[i][n]) * k;
       const m = t * S.term; theta = Math.PI * 2 * turns * (t < .5 ? 2 * t * t * .5 + t * .5 : 1 - (2 * (1 - t) ** 2 * .5 + (1 - t) * .5));
       const u = Math.min(11.999, t * 12); Avatar.draw($('morph'), Avatar.between(keys[u | 0], keys[(u | 0) + 1], u % 1), theta, start, { fast: t < 1 });
-      $('month').textContent = t === 0 ? '시작!' : S.term === 1 ? `${Math.max(1, Math.ceil(t * 30))}일째` : `${Math.max(1, Math.ceil(m - 1e-6))}개월째`; $('trackFill').style.transform = `scaleX(${t})`;
+      $('month').textContent = t === 0 ? '시작!' : `${Math.max(1, Math.ceil(m - 1e-6))}개월째`; $('trackFill').style.transform = `scaleX(${t})`;
       stick(d / 7);
       const wk = d / 7, n = pens(), shot = Math.min(n, Math.floor(wk) + 1), inj = penOn() ? Engine.penCost(S.pen, Math.min(n, Math.floor(wk))) + (wk < n ? Engine.penDose(S.pen, Math.floor(wk)).box / 4 * (wk % 1) : 0) : 0;
       $('money').textContent = comma(t === 1 ? c.initial + c.monthly * S.term + penSpent() : Math.round((c.initial * Math.min(1, t * 12) + c.monthly * m + inj) / 10) * 10);
