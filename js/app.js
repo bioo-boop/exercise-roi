@@ -6,9 +6,10 @@
   const monthlyFor = (id, week) => { const p = DATA.prices[id]; return p.by ? Math.round(p.monthly * (week / DATA.exercises[id].week) ** p.by / 1000) * 1000 : p.monthly; };
   const newItem = id => { const e = DATA.exercises[id]; return { id, week: e.week, min: e.min, travel: e.travel, level: LEVEL, ...DATA.prices[id] }; };
   const DEF = { M: { h: 173, w: 75 }, F: { h: 161, w: 58 } };
-  let S = { sex: null, age: 30, h: 173, w: 75, bfOff: 0, vol: { up: 0, belly: 0, low: 0 }, items: [], diet: 0, term: 12, pen: 0, pens: null };   // pen: 마운자로 목표 용량(mg), pens: 맞을 펜 수(null이면 기간 내내)
+  let S = { sex: null, age: 30, h: 173, w: 75, bfOff: 0, vol: { up: 0, belly: 0, low: 0 }, items: [], diet: 1, term: 12, pen: 0, pens: null };   // pen: 마운자로 목표 용량(mg), pens: 맞을 펜 수(null이면 기간 내내)
   try { S = { ...S, ...JSON.parse(localStorage.getItem(KEY)) }; } catch (e) { /* 저장값이 없거나 깨지면 기본값 */ }
   if (!TERMS.some(t => t[0] === S.term)) S.term = TERMS[0][0];   // 없어진 기간이 저장돼 있으면 가장 짧은 기간으로
+  if (!S.dietV) { if (!S.diet) S.diet = 1; S.dietV = 2; }   // 식단 단계를 새로 나누면서 한 번만 기본값을 '조금 덜'로 바꾼다
   if (S.priced !== PRICED) { for (const it of S.items) Object.assign(it, DATA.prices[it.id], { monthly: monthlyFor(it.id, it.week) }); S.priced = PRICED; }
   S.items = S.items.filter(i => DATA.exercises[i.id]).map(i => ({ ...i, min: 60, travel: 0, level: LEVEL }));
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { /* 저장할 수 없는 환경 */ } };
@@ -40,7 +41,7 @@
   const sg = (v, u = 'kg') => { const r = Math.abs(v) < .05 ? 0 : v; return (r > 0 ? '+' : r < 0 ? '−' : '') + Math.abs(r).toFixed(1) + u; };
   const termName = m => TERMS.find(t => t[0] === m)[1];
   const short = id => DATA.exercises[id].name.replace('(야외)', '');
-  const planName = () => [...S.items.map(i => `${short(i.id)} 주 ${i.week}회`), S.diet && DATA.diets[S.diet].name, penOn() && `마운자로 ${S.pen}mg 펜 ${pens()}개`].filter(Boolean).join(', ');
+  const planName = () => [...S.items.map(i => `${short(i.id)} 주 ${i.week}회`), S.diet && `식단 ${DATA.diets[S.diet].name.replace('식단 ', '')}`, penOn() && `마운자로 ${S.pen}mg 펜 ${pens()}개`].filter(Boolean).join(', ');
   // 마운자로: 임상 자료가 있는 BMI부터만 계산한다
   const penOk = () => Engine.bmi(S.w, S.h) >= DATA.pen.minBMI, penOn = () => S.pen > 0 && penOk(), penMax = () => Math.max(4, Math.floor(day(S.term) / 28) * 4), pens = () => Math.min(S.pens || 999, penMax());
   const penSpent = (n = pens()) => penOn() ? Engine.penCost(S.pen, n) : 0;
@@ -118,7 +119,7 @@
     $('cards').innerHTML = list.map(k => `<button data-id="${k}" aria-pressed="${S.items.some(i => i.id === k)}">${ICON[k]}${short(k)}</button>`).join('') + `<button data-id="pen" aria-pressed="${penOn()}">${ICON.pen}마운자로</button>` + '<i></i>'.repeat((4 - (list.length + 1) % 4) % 4);
     $('pen').innerHTML = penBox();
     $('chosen').innerHTML = S.items.map((it, i) => { const per = it.per > 0;
-      return `<div class="sel"><div class="top"><b>${short(it.id)}</b><button class="won" data-p="${i}" aria-label="${short(it.id)} 가격 바꾸기">${per ? '1회 ' + won(it.per) : it.monthly ? '월 ' + won(it.monthly) : '무료'}</button></div>${pricing === i ? `<form data-f="${i}"><label for="price">${per ? '1회' : '한 달'}</label><input id="price" type="number" inputmode="numeric" min="0" max="5000000" value="${per ? it.per : it.monthly}">원<button>저장</button></form>` : ''}${partsOf([it]).length ? `<p class="parts">${partsOf([it]).join(' · ')}</p>` : ''}<div class="days">${[1, 2, 3, 4, 5, 6, 7].map(n => `<button data-i="${i}" data-w="${n}" class="${n <= it.week ? 'on' : ''}" aria-label="주 ${n}회" aria-pressed="${n === it.week}"></button>`).join('')}<span>주 ${it.week}회</span></div></div>`; }).join('');
+      return `<div class="sel"><div class="top"><b>${short(it.id)}</b><button class="won" data-p="${i}" aria-label="${short(it.id)} 가격 바꾸기">${per ? '1회 ' + won(it.per) : it.monthly ? '월 ' + won(it.monthly) : '무료'}</button></div>${pricing === i ? `<form data-f="${i}"><label for="price">${per ? '1회' : '한 달'}</label><input id="price" type="number" inputmode="numeric" min="0" max="5000000" value="${per ? it.per : it.monthly}">원<button>저장</button></form>` : ''}${partsOf([it]).length ? `<p class="parts">${DATA.exercises[it.id].mix ? `웨이트 ${60 - 60 * DATA.exercises[it.id].mix.part}분 + 유산소 ${60 * DATA.exercises[it.id].mix.part}분<br>` : ''}${partsOf([it]).join(' · ')}</p>` : ''}<div class="days">${[1, 2, 3, 4, 5, 6, 7].map(n => `<button data-i="${i}" data-w="${n}" class="${n <= it.week ? 'on' : ''}" aria-label="주 ${n}회" aria-pressed="${n === it.week}"></button>`).join('')}<span>주 ${it.week}회</span></div></div>`; }).join('');
     const chip = (list, val, name) => list.map(([v, t]) => `<button data-${name}="${v}" aria-pressed="${v === val}">${t}</button>`).join('');
     $('diet').innerHTML = chip(DATA.diets.map((d, i) => [i, d.name]), S.diet, 'diet'); $('term').innerHTML = chip(TERMS, S.term, 'term');
     const c = Engine.cost(S.items, ATT, S.term), ok = S.items.length > 0 || penOn(), total = c.total + penSpent();
@@ -212,6 +213,10 @@
     $('bill').innerHTML = `<p>${t} 동안 쓴 돈</p><strong>${comma(pay)}</strong><p>${split.join(' · ')}</p>`;
     let note = ''; if (penOn()) { const b = plain('mid')[d], end = R.mid[Math.min(d, pens() * 7)]; note = Math.abs(b.w - a.w) < .3 ? '주사가 없었다면 몸무게는 그대로예요.' : `주사가 없었다면 몸무게 변화는 ${sg(b.w - a.w)}예요.`; if (q.w - end.w > .3) note += ` 주사를 끊은 뒤 ${(q.w - end.w).toFixed(1)}kg이 다시 쪘어요.`; }
     $('penNote').textContent = note;
+    // 운동과 식단의 몫을 나누고, 사람에 따라 얼마나 다른지 보여준다
+    const both = plain('mid')[d], ex = Engine.simulate(person(), S.items, 0, ATT, 'mid', d)[d], parts = [];
+    if (S.items.length) parts.push(`운동으로 <b>${sg(ex.f - a.f)}</b>`); if (S.diet) parts.push(`식단으로 <b>${sg(both.f - ex.f)}</b>`); if (penOn()) parts.push(`마운자로로 <b>${sg(q.f - both.f)}</b>`);
+    $('split').innerHTML = (parts.length > 1 ? `<p>체지방 ${parts.join(', ')}</p>` : '') + `<p>잘 지키고 잘 빠지는 사람은 체지방 <b>${sg(R.high[d].f - a.f)}</b>, 자주 빠지면 <b>${sg(R.low[d].f - a.f)}</b></p>` + (q.water > .3 ? `<p>몸무게에는 초반에 빠지는 수분 약 ${q.water.toFixed(1)}kg도 들어 있어요. 원래대로 먹으면 돌아와요.</p>` : '');
     $('log').innerHTML = log.length < 2 ? '' : `<h2>해본 것 비교</h2><table><thead><tr><th>계획</th><th>체지방</th><th>근육 등</th><th>쓴 돈</th></tr></thead><tbody>${log.map((r, i) => `<tr class="${i ? '' : 'now'}"><td>${r.name}<br><small>${termName(r.term)}</small></td><td>${sg(r.f)}</td><td>${sg(r.l)}</td><td>${won(r.cost)}</td></tr>`).join('')}</tbody></table>`;
     drawValue();
     const lo = R.low[d], hi = R.high[d]; $('range').textContent = `사람마다 달라서, 체지방은 ${sg(lo.f - a.f)}에서 ${sg(hi.f - a.f)} 사이, 근육 등은 ${sg(Math.min(lo.l, hi.l) - a.l)}에서 ${sg(Math.max(lo.l, hi.l) - a.l)} 사이로 볼 수 있어요. 위 숫자는 그 중간값이에요.`;

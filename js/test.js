@@ -6,14 +6,14 @@
   const P = (sex, age, h, w) => ({ sex, age, h, w, bf: Engine.estimateBF(sex, age, h, w) });
   const diff = (p, items, diet = 0, d = 365, att = .8, sc = 'mid') => { const r = Engine.simulate(p, items, diet, att, sc, d), a = r[0], b = r[d]; return { w: b.w - a.w, f: b.f - a.f, l: b.l - a.l, m: b.m }; };
   const man = P('M', 35, 174, 80);
-  let r = diff(P('M', 25, 177, 77), [it('gym', { week: 3.5 })], 0, 73, 1);
+  let r = diff(P('M', 25, 177, 77), [it('gym', { week: 3.5, pure: 1 })], 0, 73, 1);
   near('근력 10주 제지방(연구 +1.56)', r.l, 1.56, .35); near('근력 10주 체지방(연구 -0.55)', r.f, -.55, .2);
-  r = diff(man, [it('gym')]); near('헬스3 1년 지방(이전 계산과 같은지)', r.f, -1.39, .06); near('헬스3 1년 제지방', r.l, 2.6, .06);
+  r = diff(man, [it('gym')]); near('헬스3 1년 지방(이전 계산과 같은지)', r.f, -1.75, .06); near('헬스3 1년 제지방(이전 계산과 같은지)', r.l, 2.51, .06);
   r = diff(man, [it('run', { min: 30 })]); near('러닝3 1년 체중(이전 계산과 같은지)', r.w, -2.6, .06);
   r = diff(man, [], 350); near('식단350 1년 체중', r.w, -5.1, .06);
-  r = diff(man, [it('gym')], 350); near('헬스3+식단350 지방(이전 계산과 같은지)', r.f, -5.12, .06);
+  r = diff(man, [it('gym')], 350); near('헬스3+식단350 지방(이전 계산과 같은지)', r.f, -5.22, .06);
   const s2 = diff(man, [it('swim', { week: 2, min: 50 })]).w, s6 = diff(man, [it('swim', { week: 6, min: 50 })]).w;
-  near('수영 6회/2회 효과 비(3 미만)', s6 / s2, 2.9, .09);
+  near('수영 6회/2회 효과 비(3 미만)', s6 / s2, 2.67, .09);
   near('러닝3 1년 비용', Engine.cost([it('run', { min: 30 })], .8, 12).total, 262000, 1);
   const thin = { sex: 'F', age: 25, h: 165, w: 51.5, bf: 20 }; near('저체중 하한 BMI', Engine.bmi(Engine.simulate(thin, [it('run', { min: 30 })], 500, 1)[730].w, 165), 18.5, .15);
   // 비만인: MET-2(BMI 25~40, 감독 운동 10개월, 회당 400·600kcal 주 5회, 대조군 차감 -4.4/-5.7kg), 식단+운동 6개월 5~8% 감량
@@ -21,7 +21,7 @@
   const mt = P('M', 45, 172, 92);
   near('유산소 주 150분 6개월 체중(연구 -2.79)', diff(mt, [it('bike', { week: 2.5 })], 0, 182, 1).w, -2.79, .3); near('유산소 주 300분 6개월 체중(연구 -4.19)', diff(mt, [it('bike', { week: 5 })], 0, 182, 1).w, -4.19, .4);
   near('비만 유산소 2000kcal 10개월 체중', diff(ob, [wk(1740)], 0, 304, 1).w, -4.4, .6); near('비만 유산소 3000kcal 10개월 체중', diff(ob, [wk(2610)], 0, 304, 1).w, -5.7, .6);
-  for (const w of [80, 95, 110]) { const p = P('F', 40, 161, w), q = diff(p, [it('walk', { week: 3 })], 350, 182, 1); near(`비만 여성 ${w}kg 식단+걷기 6개월 %`, q.w / w * 100, -6.5, 1.8); }
+  for (const w of [80, 95, 110]) { const p = P('F', 40, 161, w), q = diff(p, [it('walk', { week: 3 })], 500, 182, 1); near(`비만 여성 ${w}kg 식단 관리+걷기 6개월 %(연구 5~9% 감량, Franz 2007)`, q.w / w * 100, -7, 2); }
   // 마운자로: 임상에서 실제로 빠진 양(SURMOUNT-1, 치료 계획 기준)과 대조
   const big = P('M', 45, 174, 105), pen = (mg, pens, d) => { const a = Engine.simulate(big, [], 0, 1, 'mid', d), b = Engine.medicate(a, big, mg, pens); return (b[d].w / a[d].w - 1) * 100; };
   near('마운자로 5mg 72주 %', pen(5, 72, 504), -15.0, .6); near('마운자로 10mg 72주 %', pen(10, 72, 504), -19.5, .7); near('마운자로 15mg 72주 %', pen(15, 72, 504), -20.9, .8);

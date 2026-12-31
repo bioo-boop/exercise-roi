@@ -2,12 +2,13 @@
 const DATA = {
   asOf: '2026-12',
   // met: 낮음/보통/높음, active: 실제 운동 비율, hyper: 근성장 계수
+  // mix: 한 시간 중 유산소(러닝머신 등)에 쓰는 비율과 강도. 헬스장에서 웨이트만 하지 않는다고 본다(C)
   // cardio·flex: 0 거의 없음, 1 일부, 2 주효과
   exercises: {
-    gym:      { name: '헬스',        met: [3.0, 3.5, 6.0], active: 1,    hyper: 1,   cardio: 1, flex: 0, week: 3, min: 60,  travel: 0, note: '근육을 늘리는 데 가장 유리' },
-    pt:       { name: 'PT',          met: [3.0, 3.5, 6.0], active: 1,    hyper: 1,   cardio: 1, flex: 0, week: 2, min: 60,  travel: 0, note: '자세를 배우고 꾸준히 나가기 좋음. 비용이 큼' },
-    crossfit: { name: '크로스핏',    met: [5.0, 7.0, 7.5], active: 0.6,  hyper: 0.7, cardio: 2, flex: 1, week: 3, min: 60,  travel: 0, note: '근력과 체력을 함께. 초보자는 부상 주의' },
-    swim:     { name: '수영',        met: [4.6, 5.8, 8.0], active: 0.7,  hyper: 0,   cardio: 2, flex: 1, week: 3, min: 60,  travel: 0, note: '관절 부담이 적은 전신 유산소' },
+    gym:      { name: '헬스',        met: [3.0, 3.5, 6.0], active: 1,    hyper: 1, mix: { part: 1 / 3, met: [4.0, 5.5, 8.0] },   cardio: 1, flex: 0, week: 3, min: 60,  travel: 0, note: '근육을 늘리는 데 가장 유리' },
+    pt:       { name: 'PT',          met: [3.0, 3.5, 6.0], active: 1,    hyper: 1, mix: { part: 1 / 4, met: [4.0, 5.5, 8.0] },   cardio: 1, flex: 0, week: 2, min: 60,  travel: 0, note: '자세를 배우고 꾸준히 나가기 좋음. 비용이 큼' },
+    crossfit: { name: '크로스핏',    met: [5.0, 7.0, 7.5], active: 0.75,  hyper: 0.7, cardio: 2, flex: 1, week: 3, min: 60,  travel: 0, note: '근력과 체력을 함께. 초보자는 부상 주의' },
+    swim:     { name: '수영',        met: [4.6, 5.8, 8.0], active: 0.8,  hyper: 0,   cardio: 2, flex: 1, week: 3, min: 60,  travel: 0, note: '관절 부담이 적은 전신 유산소' },
     run:      { name: '러닝',        met: [7.5, 8.5, 9.3], active: 1,    hyper: 0,   cardio: 2, flex: 0, week: 3, min: 60,  travel: 0, note: '돈과 시간 대비 감량 효율이 높음. 무릎·날씨 영향' },
     cycle:    { name: '사이클(야외)', met: [4.0, 6.8, 8.0], active: 0.9,  hyper: 0,   cardio: 2, flex: 0, week: 2, min: 60,  travel: 0, note: '자전거 구입비가 큼. 날씨 영향' },
     bike:     { name: '실내 자전거', met: [4.0, 5.8, 6.8], active: 1,    hyper: 0,   cardio: 2, flex: 0, week: 3, min: 60,  travel: 0,  note: '이동 시간 없이 집에서 가능' },
@@ -16,8 +17,8 @@ const DATA = {
     pilates:  { name: '필라테스',    met: [1.8, 2.8, 3.5], active: 1,    hyper: 0,   cardio: 0, flex: 2, week: 2, min: 60,  travel: 0, note: '자세와 유연성 목적. 감량 효과는 작음' },
     yoga:     { name: '요가',        met: [2.3, 2.3, 4.0], active: 1,    hyper: 0,   cardio: 0, flex: 2, week: 2, min: 60,  travel: 0, note: '유연성과 이완 목적. 감량 효과는 작음' },
     stretch:  { name: '스트레칭',    met: [2.3, 2.3, 2.3], active: 1,    hyper: 0,   cardio: 0, flex: 2, week: 5, min: 60,  travel: 0,  note: '체형보다 유연성을 위한 보조 운동' },
-    badminton:{ name: '배드민턴',    met: [4.5, 5.5, 7.0], active: 0.7,  hyper: 0,   cardio: 2, flex: 1, week: 2, min: 60,  travel: 0, note: '함께 하는 재미. 급격한 방향 전환 주의' },
-    tennis:   { name: '테니스',      met: [4.5, 6.0, 8.0], active: 0.7,  hyper: 0,   cardio: 2, flex: 1, week: 2, min: 60,  travel: 0, note: '레슨비와 코트비가 듦' },
+    badminton:{ name: '배드민턴',    met: [4.5, 5.5, 7.0], active: 0.85,  hyper: 0,   cardio: 2, flex: 1, week: 2, min: 60,  travel: 0, note: '함께 하는 재미. 급격한 방향 전환 주의' },
+    tennis:   { name: '테니스',      met: [4.5, 6.0, 8.0], active: 0.85,  hyper: 0,   cardio: 2, flex: 1, week: 2, min: 60,  travel: 0, note: '레슨비와 코트비가 듦' },
     etc:      { name: '기타 운동',   met: [3.0, 5.0, 7.0], active: 1,    hyper: 0,   cardio: 1, flex: 0, week: 2, min: 60,  travel: 0,  note: '강도와 비용을 직접 입력' },
   },
   // 근육이 붙는 부위(0~1). 어떤 근육을 주로 쓰는지에 따른 상대값이고 크기는 가정이다(C)
@@ -43,7 +44,7 @@ const DATA = {
     etc: { initial: 0, monthly: 50000, per: 0 },
   },
   diets: [
-    { name: '먹던 대로', kcal: 0 }, { name: '조금 덜 먹기', kcal: 200 }, { name: '식단 관리', kcal: 350 },
+    { name: '먹던 대로', kcal: 0 }, { name: '조금 덜', kcal: 250 }, { name: '식단 관리', kcal: 500 }, { name: '빡세게', kcal: 750 },
   ],
   // 마운자로(터제파타이드). loss: 72주 뒤 위약 대비 추가 감량 비율(SURMOUNT-1, 치료 계획 기준: 15.0/19.5/20.9%에서 위약 3.1%를 뺌).
   // life: 임상 참가자 모두가 받은 생활 관리의 몫(위약군 감량). 식단·운동으로 이미 그만큼 빠졌으면 겹쳐 더하지 않는다.

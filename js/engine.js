@@ -9,8 +9,8 @@ const Engine = (() => {
 
   const COMP_DAYS = 200;
   const SCENARIOS = {
-    low:  { att: 0.75,   comp: 0.60, mus: 0.6,  diet: 0.6 },   // att는 사용자가 정한 출석률에 곱함
-    mid:  { att: 1,      comp: 0.40, mus: 1,    diet: 0.8 },
+    low:  { att: 0.75,   comp: 0.60, mus: 0.6,  diet: 0.5 },   // att는 사용자가 정한 출석률에 곱함
+    mid:  { att: 1,      comp: 0.40, mus: 1,    diet: 0.75 },
     high: { att: 1.1875, comp: 0.15, mus: 1.25, diet: 1 },
   };
 
@@ -22,7 +22,7 @@ const Engine = (() => {
     return clamp(sex === 'M' ? 51.98 - 733.89 / b + 0.058 * age : 64.92 - 731.24 / b, sex === 'M' ? 5 : 12, 55);
   };
   const saturate = (k, w) => { const t = 12.5 * w; return k <= t ? k : t * (k / t) ** 0.585; };   // 둔화가 시작되는 운동량은 체중에 비례(80kg에서 주 1000kcal)
-  const dietScale = b => clamp(1 + (b - 27) / 13, 1, 2);   // 체격이 클수록 줄이는 양도 크다. 비만 지침의 하루 500~750kcal에 맞춤
+  const dietScale = b => clamp(1 + (b - 27) / 26, 1, 1.5);   // 체격이 클수록 줄이는 양도 크다. '식단 관리'가 비만 지침의 하루 500~750kcal이 되게 맞춤
   const freqEffect = s => (1 - Math.exp(-Math.min(s, 5) / 1.5)) / (1 - Math.exp(-3.5 / 1.5));
   const met = (e, v) => { const i = Math.min(1, Math.floor(v)); return e.met[i] + (e.met[i + 1] - e.met[i]) * (v - i); };   // 강도 0 낮음, 1 보통, 2 높음. 사이 값은 잇는다
   const ageFactor = a => clamp(1 - 0.5 * (a - 40) / 25, 0.5, 1);
@@ -32,7 +32,7 @@ const Engine = (() => {
   function simulate(person, items, dietKcal, attendance, scenario = 'mid', days = 731) {
     const { sex, age, h, w } = person, sc = SCENARIOS[scenario];
     const att = clamp(attendance * sc.att, 0, 1);
-    let F = w * person.bf / 100, L = w - F, M = 0, AT = 0;
+    let F = w * person.bf / 100, L = w - F, M = 0, AT = 0, H = 0;   // H: 덜 먹을 때 글리코겐과 함께 빠지는 수분(kg)
     const rmr = 10 * w + 6.25 * h - 5 * age + (sex === 'M' ? 5 : -161);
     const act = ((1 - TEF) * PAL - 1) * rmr / w, ei0 = PAL * rmr;
     const K = ei0 - (GF * F + GL * L + act * w) - TEF * ei0;
@@ -43,14 +43,15 @@ const Engine = (() => {
     for (const it of items) {
       const e = DATA.exercises[it.id];
       stim += it.week * att * e.hyper;
-      perKg += (met(e, it.level) - 1) * it.min / 60 * e.active * it.week * att;
+      const lift = (met(e, it.level) - 1) * e.active, x = it.pure ? null : e.mix;   // pure: 웨이트만(연구 대조용)
+      perKg += (x ? lift * (1 - x.part) + (met(x, it.level) - 1) * x.part : lift) * it.min / 60 * it.week * att;
     }
     const fq = stim > 0 ? freqEffect(stim) : 0;
-    const out = [{ w, f: F, l: L, m: 0 }];
+    const out = [{ w, f: F, l: L, m: 0, water: 0 }];
     for (let d = 1; d <= days; d++) {
       const W = F + L;
       const burn = saturate(perKg * W, W) * (1 - sc.comp * (1 - Math.exp(-d / COMP_DAYS))) / 7;   // 보상(식욕·활동 감소)은 첫날부터가 아니라 몇 달에 걸쳐 커진다
-      const cut = W > wMin ? dietKcal * dietScale(bmi(W, h)) * sc.diet * (0.5 + 0.5 * Math.exp(-d / 182)) : 0;
+      const cut = W > wMin ? Math.min(1000, dietKcal * dietScale(bmi(W, h))) * sc.diet * (0.5 + 0.5 * Math.exp(-d / 182)) : 0;
       const ei = Math.max(floor, ei0 - cut), dei = ei - ei0;
       AT += (B_AT * dei - AT) / T_AT;
       const dM = (mMax * fq * Math.max(0, 1 + dei / 500) - M) / 140;
@@ -61,7 +62,9 @@ const Engine = (() => {
       bal /= 1 + DF * (1 - p) / RF + DL * p / RL;
       F = Math.max(0.03 * W, F + (1 - p) * bal / RF);
       L += p * bal / RL + dM; M += dM;
-      out.push({ w: F + L, f: F, l: L, m: M });
+      H += (Math.min(1.5, -dei * .0025) - H) / 7;
+      const water = Math.max(0, Math.min(H, F + L - wMin));
+      out.push({ w: F + L - water, f: F, l: L, m: M, water });
     }
     return out;
   }
@@ -90,7 +93,7 @@ const Engine = (() => {
     return res.map((r, d) => {
       if (d) { const wk = Math.floor((d - 1) / 7), on = wk < pens; y += on ? (life * 1.025 * k - y) / (16 * 7) : -y / (69 * 7); x += on ? (penDose(mg, wk).loss * 1.025 * k - x) / (16 * 7) : -x / (69 * 7); }
       const kg = Math.max(0, Math.min(r.w * x + w0 * Math.max(0, y - Math.max(0, 1 - r.w / w0)), r.w - floor)), f = Math.max(.05 * r.w, r.f - .75 * kg), l = r.l - .25 * kg;
-      return { w: f + l, f, l, m: r.m };
+      return { w: f + l - r.water, f, l, m: r.m, water: r.water };
     });
   }
   return { simulate, medicate, penDose, penCost, cost, estimateBF, bmi, clamp, SCENARIOS };
