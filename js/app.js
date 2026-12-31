@@ -2,7 +2,7 @@
   const $ = id => document.getElementById(id), all = (q, r = document) => [...r.querySelectorAll(q)], KEY = 'exercise-roi-v2', ATT = .9, LEVEL = 1.5;   // 조금 열심히 하는 사람 기준: 계획의 90% 출석, 강도는 보통과 높음의 중간
   const TERMS = [[1, '1개월'], [3, '3개월'], [6, '6개월'], [12, '1년'], [24, '2년'], [36, '3년'], [60, '5년']];
   const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const PRICED = '2026-12-31';                   // 기본 가격을 고친 날. 저장된 옛 기본 가격을 새 값으로 바꿀 때 쓴다
+  const PRICED = '2026-12-31b';                  // 기본 가격을 고친 날. 저장된 옛 기본 가격을 새 값으로 바꿀 때 쓴다
   const monthlyFor = (id, week) => { const p = DATA.prices[id]; return p.by ? Math.round(p.monthly * (week / DATA.exercises[id].week) ** p.by / 1000) * 1000 : p.monthly; };
   const perVisit = id => DATA.prices[id].per > 0;   // 1회 단위로 내는 운동(PT). 0원으로 고쳐도 단위는 그대로 둔다
   const newItem = id => { const e = DATA.exercises[id]; return { id, week: e.week, min: e.min, travel: e.travel, level: LEVEL, ...DATA.prices[id] }; };

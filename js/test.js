@@ -14,7 +14,7 @@
   r = diff(man, [it('gym')], 350); near('헬스3+식단350 지방(이전 계산과 같은지)', r.f, -5.22, .06);
   const s2 = diff(man, [it('swim', { week: 2, min: 50 })]).w, s6 = diff(man, [it('swim', { week: 6, min: 50 })]).w;
   near('수영 6회/2회 효과 비(3 미만)', s6 / s2, 2.67, .09);
-  near('러닝3 1년 비용', Engine.cost([it('run', { min: 30 })], .8, 12).total, 262000, 1);
+  near('러닝3 1년 비용', Engine.cost([it('run', { min: 30 })], .8, 12).total, 306000, 1);
   const thin = { sex: 'F', age: 25, h: 165, w: 51.5, bf: 20 }; near('저체중 하한 BMI', Engine.bmi(Engine.simulate(thin, [it('run', { min: 30 })], 500, 1)[730].w, 165), 18.5, .15);
   // 비만인: MET-2(BMI 25~40, 감독 운동 10개월, 회당 400·600kcal 주 5회, 대조군 차감 -4.4/-5.7kg), 식단+운동 6개월 5~8% 감량
   const ob = P('M', 25, 172, 91), wk = k => it('bike', { week: k / (4.8 * 91) });

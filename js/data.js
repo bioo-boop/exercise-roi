@@ -33,18 +33,18 @@ const DATA = {
     hike: { glute: .9, thigh: .8, calf: .8 }, walk: { calf: .4, glute: .3 }, pilates: { core: .8, glute: .5 }, yoga: { core: .5, shoulder: .4 }, stretch: {},
     badminton: { calf: .7, thigh: .6, shoulder: .5, arm: .4 }, tennis: { shoulder: .7, arm: .6, thigh: .6, calf: .5 }, dance: { calf: .7, thigh: .7, glute: .6, core: .3 }, ballet: { calf: .8, glute: .6, thigh: .5, core: .5 }, etc: {},
   },
-  // 원. initial 초기비, monthly 월정액, per 회당. 헬스~테니스 7개는 2026-12-31에 업체 게시 가격으로 확인(docs/설계.md 3-3).
+  // 원. initial 초기비, monthly 월정액, per 회당. 헬스·PT는 2022년 1,003곳 조사, 러닝화와 라켓은 2021년 국민생활체육조사, 나머지 강습은 업체 게시 가격(docs/설계.md 3-3).
   // 헬스·크로스핏·필라테스·요가는 3개월 등록을 한 달로 나눈 값. monthly는 기본 주 횟수(week) 기준이고,
   // by가 있으면 횟수에 따라 (횟수/기본 횟수)^by 배로 바뀐다. 없으면 무제한 이용이라 그대로
   prices: {
-    gym: { initial: 0, monthly: 63000, per: 0 },        pt: { initial: 0, monthly: 0, per: 60000 },
+    gym: { initial: 0, monthly: 73500, per: 0 },        pt: { initial: 0, monthly: 0, per: 60000 },
     crossfit: { initial: 0, monthly: 200000, per: 0 },  swim: { initial: 60000, monthly: 60000, per: 0, by: 1 },
     body: { initial: 0, monthly: 0, per: 0 },
-    run: { initial: 130000, monthly: 11000, per: 0 },   cycle: { initial: 700000, monthly: 15000, per: 0 },
+    run: { initial: 150000, monthly: 13000, per: 0 },   cycle: { initial: 700000, monthly: 15000, per: 0 },
     bike: { initial: 250000, monthly: 0, per: 0 },      hike: { initial: 200000, monthly: 20000, per: 0 },
     walk: { initial: 0, monthly: 8000, per: 0 },        pilates: { initial: 0, monthly: 130000, per: 0, by: 1 },
     yoga: { initial: 0, monthly: 140000, per: 0, by: .3 },      stretch: { initial: 20000, monthly: 0, per: 0 },
-    badminton: { initial: 150000, monthly: 40000, per: 0 }, tennis: { initial: 200000, monthly: 240000, per: 0, by: .8 },
+    badminton: { initial: 260000, monthly: 40000, per: 0 }, tennis: { initial: 260000, monthly: 240000, per: 0, by: .8 },
     dance: { initial: 50000, monthly: 100000, per: 0, by: .5 },
     ballet: { initial: 80000, monthly: 160000, per: 0, by: .6 },
     etc: { initial: 0, monthly: 50000, per: 0 },
