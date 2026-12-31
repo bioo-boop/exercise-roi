@@ -139,11 +139,17 @@
   function play() {
     R = { low: run('low'), mid: run('mid'), high: run('high') }; show('play');
     const res = R.mid, last = day(S.term), start = later(res, 0), keys = Array.from({ length: 13 }, (_, i) => Avatar.coef(later(res, Math.round(last * i / 12)))), c = Engine.cost(S.items, ATT, 1), ms = 5200 + S.term * 160, turns = Math.max(2, Math.round(ms / 2300));
+    const doing = [...S.items.map(i => i.id), ...(penOn() ? ['pen'] : [])], born = performance.now(), part = Math.min(2400, ms / doing.length);   // 고른 운동을 번갈아 보여준다
+    const stick = wk => {
+      const list = doing.filter(id => id !== 'pen' || wk < pens()), sec = (performance.now() - born) / 1000, id = list[Math.floor(sec * 1000 / part) % (list.length || 1)];
+      $('buddy').hidden = !id; if (!id) return; Stick.draw($('stick'), id, sec); const n = id === 'pen' ? '마운자로' : short(id); if ($('stickName').textContent !== n) $('stickName').textContent = n;
+    };
     const frame = t => {
       const d = t * last, i = Math.min(last - 1, d | 0), k = d - i, q = {}; for (const n of ['w', 'f', 'l']) q[n] = res[i][n] + (res[i + 1][n] - res[i][n]) * k;
       const m = t * S.term; theta = Math.PI * 2 * turns * (t < .5 ? 2 * t * t * .5 + t * .5 : 1 - (2 * (1 - t) ** 2 * .5 + (1 - t) * .5));
       const u = Math.min(11.999, t * 12); Avatar.draw($('morph'), Avatar.between(keys[u | 0], keys[(u | 0) + 1], u % 1), theta, start, { fast: t < 1 });
       $('month').textContent = t === 0 ? '시작!' : S.term === 1 ? `${Math.max(1, Math.ceil(t * 30))}일째` : `${Math.max(1, Math.ceil(m - 1e-6))}개월째`; $('trackFill').style.transform = `scaleX(${t})`;
+      stick(d / 7);
       const wk = d / 7, n = pens(), shot = Math.min(n, Math.floor(wk) + 1), inj = penOn() ? Engine.penCost(S.pen, Math.min(n, Math.floor(wk))) + (wk < n ? Engine.penDose(S.pen, Math.floor(wk)).box / 4 * (wk % 1) : 0) : 0;
       $('money').textContent = comma(t === 1 ? c.initial + c.monthly * S.term + penSpent() : Math.round((c.initial * Math.min(1, t * 12) + c.monthly * m + inj) / 10) * 10);
       if (penOn()) { const mg = Engine.penDose(S.pen, shot - 1).mg; $('penNow').innerHTML = wk >= n && t < 1 || wk >= n + 1 ? `<i style="background:#8d9490"></i>마운자로 끊음` : `<i style="background:${PENC[mg]}"></i>마운자로 ${mg}mg, ${shot}번째 펜`; } else $('penNow').textContent = '';
